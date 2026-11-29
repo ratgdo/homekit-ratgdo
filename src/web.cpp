@@ -934,6 +934,12 @@ void build_status_json(char *json)
     JSON_START(json);
     JSON_ADD_STR("gitRepo", gitRepo);
     JSON_ADD_INT("upTime", upTime);
+    JSON_ADD_STR("manufacturer", MANUF_NAME);
+#ifdef RATGDO32_DISCO
+    JSON_ADD_STR("model", garage_door.has_distance_sensor ? MODEL_NAME_DISCO : MODEL_NAME);
+#else
+    JSON_ADD_STR("model", MODEL_NAME);
+#endif
     JSON_ADD_STR(cfg_deviceName, userConfig->getDeviceName());
     JSON_ADD_STR("userName", userConfig->getwwwUsername());
     JSON_ADD_BOOL("paired", homekit_is_paired());
@@ -1089,7 +1095,12 @@ void add_static_mdns()
 {
     // Values that do not change during runtime
     ESP_LOGD(TAG, "Adding static mDNS TXT records");
+    MDNS.addServiceTxt("ratgdo", "tcp", "manufacturer", MANUF_NAME);
+#ifdef RATGDO32_DISCO
+    MDNS.addServiceTxt("ratgdo", "tcp", "model", garage_door.has_distance_sensor ? MODEL_NAME_DISCO : MODEL_NAME);
+#else
     MDNS.addServiceTxt("ratgdo", "tcp", "model", MODEL_NAME);
+#endif
     MDNS.addServiceTxt("ratgdo", "tcp", "firmwareVersion", AUTO_VERSION);
     MDNS.addServiceTxt("ratgdo", "tcp", "firmwareDate", __DATE__ " " __TIME__);
     MDNS.addServiceTxt("ratgdo", "tcp", cfg_deviceName, userConfig->getDeviceName());

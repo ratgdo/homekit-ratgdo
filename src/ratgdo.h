@@ -39,28 +39,19 @@
 #include "utilities.h"
 #include "../lib/ratgdo/log.h"
 
-// Default device information for ESP8266 and ESP32 boards.
-#ifdef ESP8266
-#define DEVICE_NAME "homekit-ratgdo"
-#define MANUF_NAME "ratCloud llc"
-#define SERIAL_NUMBER "0P3ND00R"
-#define MODEL_NAME "ratgdo_v2.5"
-#define CHIP_FAMILY "ESP8266"
-#else // not ESP8266
-#ifndef DEVICE_NAME
-#define DEVICE_NAME "homekit-ratgdo"
-#endif
+// Default device information for ESP32 boards.
+// For ESP8266 see homekit_decl.h
+#ifndef ESP8266
 #ifndef MANUF_NAME
 #define MANUF_NAME "ratCloud llc"
-#endif
-#ifndef SERIAL_NUMBER
-#define SERIAL_NUMBER "0P3ND00R"
 #endif
 #ifndef MODEL_NAME
 #define MODEL_NAME "ratgdo_32"
 #endif
-#ifndef CHIP_FAMILY
-#define CHIP_FAMILY "ESP32"
+#ifdef RATGDO32_DISCO
+#ifndef MODEL_NAME_DISCO
+#define MODEL_NAME_DISCO "ratgdo_32_disco"
+#endif
 #endif
 #endif // ESP8266
 

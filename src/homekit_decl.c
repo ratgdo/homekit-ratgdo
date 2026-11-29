@@ -62,9 +62,9 @@ homekit_accessory_t *accessories[] = {
         HOMEKIT_SERVICE(ACCESSORY_INFORMATION, .characteristics = (homekit_characteristic_t *[])
         {
             HOMEKIT_CHARACTERISTIC(NAME, device_name_rfc952),
-            HOMEKIT_CHARACTERISTIC(MANUFACTURER, "ratCloud llc"),
+            HOMEKIT_CHARACTERISTIC(MANUFACTURER, MANUF_NAME),
             HOMEKIT_CHARACTERISTIC(SERIAL_NUMBER, serial_number),
-            HOMEKIT_CHARACTERISTIC(MODEL, "ratgdo"),
+            HOMEKIT_CHARACTERISTIC(MODEL, MODEL_NAME),
             HOMEKIT_CHARACTERISTIC(FIRMWARE_REVISION, AUTO_VERSION),
             HOMEKIT_CHARACTERISTIC(IDENTIFY, identify),
             NULL

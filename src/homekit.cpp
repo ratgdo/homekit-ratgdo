@@ -3,7 +3,7 @@
  * https://ratcloud.llc
  * https://github.com/PaulWieland/ratgdo
  *
- * Copyright (c) 2023-25 David A Kerr... https://github.com/dkerr64/
+ * Copyright (c) 2023-26 David A Kerr... https://github.com/dkerr64/
  * All Rights Reserved.
  * Licensed under terms of the GPL-3.0 License.
  *
@@ -963,7 +963,11 @@ void setup_homekit()
     new DEV_Info(device_name);
     new Characteristic::Manufacturer(MANUF_NAME);
     new Characteristic::SerialNumber(Network.macAddress().c_str());
+#ifdef RATGDO32_DISCO
+    new Characteristic::Model(garage_door.has_distance_sensor ? MODEL_NAME_DISCO : MODEL_NAME);
+#else
     new Characteristic::Model(MODEL_NAME);
+#endif
     new Characteristic::FirmwareRevision(AUTO_VERSION);
     door = new DEV_GarageDoor();
 
