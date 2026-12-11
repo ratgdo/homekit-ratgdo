@@ -338,8 +338,18 @@ bool helperNTPServer(const std::string &key, const char *value, configSetting *a
 
 bool helperTimeZone(const std::string &key, const char *value, configSetting *action)
 {
+    auto has_illegal_char = [](const char *s) -> bool {
+        for (size_t i = 0; s[i] != '\0'; i++)
+        {
+            if (static_cast<unsigned char>(s[i]) <= 0x1F)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
     // Validate that timezone value does not contain whitespace or line breaks
-    if (value == nullptr || strlen(value) == 0 || strpbrk(value, " \t\r\n"))
+    if (value == nullptr || strlen(value) == 0 || has_illegal_char(value))
     {
         ESP_LOGW(TAG, "Invalid timezone value [%s], ignoring change", value);
     }

@@ -95,7 +95,6 @@ static void sendSSEHeartbeats();
 void add_static_mdns();
 void add_dynamic_mdns();
 
-
 // Built in URI handlers
 const char restEvents[] = "/rest/events/";
 const std::unordered_map<std::string, std::pair<const HTTPMethod, void (*)()>> builtInUri = {
@@ -126,7 +125,6 @@ ESP8266WebServer server(80);
 #else
 WebServer server(80);
 #endif
-
 
 // Local copy of door status
 GarageDoor last_reported_garage_door;
@@ -329,7 +327,7 @@ static bool sendSSEEvent(WiFiClient &client, const char *event, const char *data
         return false; // nothing was written, the stream is still intact
 #else
     (void)dropIfFull; // ESP8266 writes wait until sent or timed out
-    client.flush(); // make sure previous data all sent.
+    client.flush();   // make sure previous data all sent.
     size_t length = snprintf_P(writeBuffer, sizeof(writeBuffer), PSTR("event: %s\ndata: %s\n\n"), event, data);
     if (length < sizeof(writeBuffer) ? client.write(writeBuffer, length) == length
                                      : client.printf("event: %s\ndata: %s\n\n", event, data) == length)
@@ -575,7 +573,7 @@ void web_loop()
         return; // Skip this cycle to enforce rate limit
     }
 
-        server.handleClient();
+    server.handleClient();
     // Update last request time after handling client
     last_request_time = current_time;
 }
@@ -725,7 +723,6 @@ static bool requestAuthenticated()
     }
     return true;
 }
-
 
 void handle_auth()
 {
@@ -992,12 +989,15 @@ void build_status_json(char *json)
     JSON_ADD_INT(cfg_doorCloseAt, (upTime - lastDoorCloseAt));
     JSON_ADD_BOOL(cfg_reverseOnStop, userConfig->getReverseOnStop());
     JSON_ADD_BOOL("enableNTP", enableNTP);
-    if (enableNTP && (bool)clockSet)
+    if (enableNTP)
     {
-        JSON_ADD_INT("serverTime", time(NULL));
+        if (clockSet)
+        {
+            JSON_ADD_INT("serverTime", time(NULL));
+        }
+        JSON_ADD_STR(cfg_ntpServer, userConfig->getNTPServer());
+        JSON_ADD_STR(cfg_timeZone, userConfig->getTimeZone());
     }
-    JSON_ADD_STR(cfg_ntpServer, userConfig->getNTPServer());
-    JSON_ADD_STR(cfg_timeZone, userConfig->getTimeZone());
     JSON_ADD_BOOL(cfg_dcOpenClose, userConfig->getDCOpenClose());
     JSON_ADD_BOOL(cfg_dcBypassTTC, userConfig->getDCBypassTTC());
     JSON_ADD_BOOL(cfg_obstFromStatus, userConfig->getObstFromStatus());

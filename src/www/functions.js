@@ -774,6 +774,8 @@ function setElementsFromStatus(status) {
             case "webMaxResponseTime":
             case "openHistory":
             case "closeHistory":
+            case "manufacturer":
+            case "model":
                 // No-op: Not displayed in UI
                 break;
             default:
