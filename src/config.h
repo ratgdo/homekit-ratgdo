@@ -203,7 +203,7 @@ public:
     uint32_t getDoorUpdateAt() { return std::get<int>(get(cfg_doorUpdateAt)); };
     uint32_t getDoorOpenAt() { return std::get<int>(get(cfg_doorOpenAt)); };
     uint32_t getDoorCloseAt() { return std::get<int>(get(cfg_doorCloseAt)); };
-    const char *getTimeZone() { return (std::get<configStr>(get(cfg_timeZone)).str); };
+    const char *getTimeZone();
     bool getSoftAPmode() { return std::get<bool>(get(cfg_softAPmode)); };
     bool getSyslogEn() { return std::get<bool>(get(cfg_syslogEn)); };
     const char *getSyslogIP() { return (std::get<configStr>(get(cfg_syslogIP)).str); };
