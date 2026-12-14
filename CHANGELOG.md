@@ -5,21 +5,26 @@ All notable changes to `homekit-ratgdo` will be documented in this file. This pr
 > [!IMPORTANT]
 > HomeKit firmware for ESP8266-based RATGDO v2.5-series devices has been in maintenance mode since version 2.2.0: updates continue on a best-effort basis, but feature parity with ESP32 is no longer guaranteed. See [README.md](https://github.com/ratgdo/homekit-ratgdo/blob/main/README.md)
 
-## v2.2.7 (2026-11-??)
+## v2.2.7 (2026-12-14)
 
 **NOTE** If updating from version 2.2.5 you must disable password required setting (if set).  You can re-enable it after update completes.
 
 ### What's Changed
 
+* Bugfix: Compare firmware versions numerically not alphabetically, fixes problems if subversion increments from 9 to 10.
+* Bugfix: Check for corrupt timezone string and don't send it to browser. https://github.com/ratgdo/homekit-ratgdo32/issues/258
 * Bugfix: Need to add a timeout when sending commands to Sec+2.0 door. https://github.com/ratgdo/homekit-ratgdo32/issues/241
 * Feature: ratgdo32 only: If network connection drops, automatically attempt to reconnect to WiFi. https://github.com/ratgdo/homekit-ratgdo32/pull/234
 * Feature: ratgdo32 only: Report byte-addressable internal heap in status.json. https://github.com/ratgdo/homekit-ratgdo32/pull/235
+* Other: Dump values of all config settings at startup (except credentials)
 * Other: Update logger code to send logs directly to h/w serial port and check for internal semaphore lock contention. https://github.com/ratgdo/homekit-ratgdo32/pull/218
 * Other: ratgdo32 only: Bound stalled ordinary HTTP response connections on ESP32. https://github.com/ratgdo/homekit-ratgdo32/pull/216
 * Other: Miscellaneous stability fixes in logger code, OTA update code.
+* Other: Update packages Improv-WiFi to v 1.2.7 and OneButton to v2.6.2
 
 ### Known Issues
 
+* Out-of-memory crashes are common on both ESP8266 and ESP32 especially if connected to a busy WiFi network with many devices broadcasting mDNS packets.  The ratgdo will reboot and continue working normally.
 * Sec+ 1.0 doors with digital wall panel (e.g. 889LM) sometimes do not close after a time-to-close delay. Please watch your door to make sure it closes after TTC delay.
 * Sec+ 1.0 doors with "0x37" digital wall panel (e.g. 398LM) not working. We now detect but will not support them.  Recommend replacing with 889LM panel.
 * When creating automations in Apple Home, the garage door may show only lock/unlock and not open/close as triggers. This is a bug in Apple Home. Workaround is to use the Eve App to create the automation, it will show both options.
