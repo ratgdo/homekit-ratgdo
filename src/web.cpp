@@ -1054,6 +1054,11 @@ void build_status_json(char *json)
     JSON_ADD_INT("wifiPhyMode", userConfig->getWifiPhyMode());
     JSON_ADD_INT("minStack", ESP.getFreeContStack());
 #else
+    JSON_ADD_INT("minStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)));
+    if (homespanTask != nullptr)
+    {
+        JSON_ADD_INT("minHomeSpanStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(homespanTask)));
+    }
     JSON_ADD_INT(cfg_occupancyDuration, userConfig->getOccupancyDuration());
     JSON_ADD_BOOL(cfg_enableIPv6, userConfig->getEnableIPv6());
     JSON_ADD_STR("ipv6Addresses", ipv6_addresses);
@@ -1556,8 +1561,14 @@ void SSEheartbeat(SSESubscription *s)
         JSON_ADD_INT("minHeap", min_heap);
 #ifndef ESP8266
         JSON_ADD_INT("maxAllocHeap", max_alloc_heap);
+        JSON_ADD_INT("minStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)));
+        if (homespanTask != nullptr)
+        {
+            JSON_ADD_INT("minHomeSpanStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(homespanTask)));
+        }
+#else
+        JSON_ADD_INT("minStack", ESP.getFreeContStack());
 #endif
-        // TODO monitor stack... JSON_ADD_INT("minStack", ESP.getFreeContStack());
 #ifdef RATGDO32_DISCO
         static int32_t lastVehicleDistance = 0;
         if (garage_door.has_distance_sensor && (lastVehicleDistance != vehicleDistance))

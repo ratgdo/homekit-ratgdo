@@ -37,6 +37,9 @@ void homekit_loop();
 
 #else // not ESP8266
 // One ESP32 we use HomeSpan module.
+
+extern TaskHandle_t homespanTask;
+
 // Accessory IDs
 #define HOMEKIT_AID_BRIDGE 1
 #define HOMEKIT_AID_GARAGE_DOOR 2

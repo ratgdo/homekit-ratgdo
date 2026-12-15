@@ -59,6 +59,8 @@ void light_state_set(const homekit_value_t value);
 
 static bool rebooting = false;
 static bool isPaired = false;
+TaskHandle_t homespanTask = nullptr;
+const uint32_t HOMESPAN_STACK_SIZE = (1024 * 12);
 
 #endif // ESP8266
 
@@ -1029,7 +1031,8 @@ void setup_homekit()
 
     // Auto poll starts up a new FreeRTOS task to do the HomeKit comms
     // so no need to handle in our Arduino loop.
-    homeSpan.autoPoll((1024 * 16), 1, 0);
+    homeSpan.autoPoll(HOMESPAN_STACK_SIZE, 1, 0);
+    homespanTask = homeSpan.getAutoPollTask();
     homekit_setup_done = true;
 }
 

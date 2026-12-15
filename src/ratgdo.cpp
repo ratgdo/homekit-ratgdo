@@ -497,6 +497,24 @@ void service_timer_loop()
             min_sys_stack = free_sys_stack;
             ESP_LOGD(TAG, "Free sys stack dropped to %d", free_sys_stack);
         }
+#else
+        static uint32_t min_stack = (1024 * 1024);
+        const uint32_t free_stack = uxTaskGetStackHighWaterMark(nullptr);
+        if (free_stack < min_stack)
+        {
+            min_stack = free_stack;
+            ESP_LOGD(TAG, "Free main loop stack dropped to %d", free_stack);
+        }
+        static uint32_t min_homespan_stack = (1024 * 1024);
+        if (homespanTask != nullptr)
+        {
+            const uint32_t free_homespan_stack = uxTaskGetStackHighWaterMark(homespanTask);
+            if (free_homespan_stack < min_homespan_stack)
+            {
+                min_homespan_stack = free_homespan_stack;
+                ESP_LOGD(TAG, "Free HomeSpan stack dropped to %d", free_homespan_stack);
+            }
+        }
 #endif
     }
 
