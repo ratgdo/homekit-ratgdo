@@ -1,6 +1,6 @@
 {
   "name": "homekit-ratgdo",
-  "version": "v2.2.7",
+  "version": "v2.2.8",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 60,
   "builds": [
