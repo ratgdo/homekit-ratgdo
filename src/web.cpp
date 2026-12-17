@@ -281,8 +281,8 @@ struct SSELock
 };
 #endif
 
-// mDNS update management... re-announcing every 2 minutes.
-#define MDNS_ANNOUNCE_TIMEOUT (2 * 60 * 1000)
+// mDNS update management... re-announcing every 10 minutes.
+#define MDNS_ANNOUNCE_TIMEOUT (10 * 60 * 1000)
 // But not more often than every 10 seconds if pending updates.
 #define MDNS_UPDATE_INTERVAL (10 * 1000)
 static _millis_t lastMDNSupdate = 0;
@@ -1125,53 +1125,65 @@ void add_dynamic_mdns()
 {
     // Values that may change during runtime
     ESP_LOGD(TAG, "Updating dynamic mDNS TXT records");
+    // Keys must have stable addresses: the map compares pointers, not their contents.
+    static std::unordered_map<const char *, std::string> lastValues;
+    const auto addTxt = [](const char *key, const char *value)
+    {
+        const auto previous = lastValues.find(key);
+        if (previous != lastValues.end() && previous->second == value)
+            return;
+        ESP_LOGV(TAG, "Updating mDNS TXT record %s=%s", key, value);
+        MDNS.addServiceTxt("ratgdo", "tcp", key, value);
+        lastValues[key] = value;
+    };
+
     _millis_t upTime = _millis();
-    MDNS.addServiceTxt("ratgdo", "tcp", "upTime", std::to_string(upTime).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "wifiRSSI", std::to_string(WiFi.RSSI()).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "wifiChannel", std::to_string(WiFi.channel()).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "wifiBSSID", WiFi.BSSIDstr().c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "paired", homekit_is_paired() ? "true" : "false");
-    MDNS.addServiceTxt("ratgdo", "tcp", "garageDoorState", DOOR_STATE(garage_door.current_state));
-    MDNS.addServiceTxt("ratgdo", "tcp", "garageLockState", REMOTES_STATE(garage_door.current_lock));
-    MDNS.addServiceTxt("ratgdo", "tcp", "garageLightOn", garage_door.light ? "true" : "false");
-    MDNS.addServiceTxt("ratgdo", "tcp", "garageMotion", garage_door.motion ? "true" : "false");
-    MDNS.addServiceTxt("ratgdo", "tcp", "garageObstructed", garage_door.obstructed ? "true" : "false");
+    addTxt("upTime", std::to_string(upTime).c_str());
+    addTxt("wifiRSSI", std::to_string(WiFi.RSSI()).c_str());
+    addTxt("wifiChannel", std::to_string(WiFi.channel()).c_str());
+    addTxt("wifiBSSID", WiFi.BSSIDstr().c_str());
+    addTxt("paired", homekit_is_paired() ? "true" : "false");
+    addTxt("garageDoorState", DOOR_STATE(garage_door.current_state));
+    addTxt("garageLockState", REMOTES_STATE(garage_door.current_lock));
+    addTxt("garageLightOn", garage_door.light ? "true" : "false");
+    addTxt("garageMotion", garage_door.motion ? "true" : "false");
+    addTxt("garageObstructed", garage_door.obstructed ? "true" : "false");
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
-        MDNS.addServiceTxt("ratgdo", "tcp", "batteryState", std::to_string(garage_door.batteryState).c_str());
-        MDNS.addServiceTxt("ratgdo", "tcp", "openingsCount", std::to_string(garage_door.openingsCount).c_str());
-        MDNS.addServiceTxt("ratgdo", "tcp", cfg_builtInTTC, std::to_string(userConfig->getBuiltInTTC()).c_str());
+        addTxt("batteryState", std::to_string(garage_door.batteryState).c_str());
+        addTxt("openingsCount", std::to_string(garage_door.openingsCount).c_str());
+        addTxt(cfg_builtInTTC, std::to_string(userConfig->getBuiltInTTC()).c_str());
 #ifndef USE_GDOLIB
-        MDNS.addServiceTxt("ratgdo", "tcp", "gdoFirmware", (const char *)gdoFirmwareVersion);
+        addTxt("gdoFirmware", (const char *)gdoFirmwareVersion);
 #endif // USE_GDOLIB
     }
-    MDNS.addServiceTxt("ratgdo", "tcp", cfg_TTCseconds, std::to_string(userConfig->getTTCseconds()).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "openDuration", std::to_string(garage_door.openDuration).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "closeDuration", std::to_string(garage_door.closeDuration).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", cfg_passwordRequired, userConfig->getPasswordRequired() ? "true" : "false");
+    addTxt(cfg_TTCseconds, std::to_string(userConfig->getTTCseconds()).c_str());
+    addTxt("openDuration", std::to_string(garage_door.openDuration).c_str());
+    addTxt("closeDuration", std::to_string(garage_door.closeDuration).c_str());
+    addTxt(cfg_passwordRequired, userConfig->getPasswordRequired() ? "true" : "false");
     // We send milliseconds relative to current time... ie updated X milliseconds ago
-    MDNS.addServiceTxt("ratgdo", "tcp", cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", cfg_doorCloseAt, std::to_string(upTime - lastDoorCloseAt).c_str());
+    addTxt(cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
+    addTxt(cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
+    addTxt(cfg_doorCloseAt, std::to_string(upTime - lastDoorCloseAt).c_str());
 #ifdef RATGDO32_DISCO
     if (garage_door.has_distance_sensor)
     {
-        MDNS.addServiceTxt("ratgdo", "tcp", "vehicleStatus", (const char *)vehicleStatus);
-        MDNS.addServiceTxt("ratgdo", "tcp", "vehicleDist", std::to_string((uint32_t)vehicleDistance).c_str());
+        addTxt("vehicleStatus", (const char *)vehicleStatus);
+        addTxt("vehicleDist", std::to_string((uint32_t)vehicleDistance).c_str());
     }
 #endif
     if (enableNTP && (bool)clockSet)
     {
-        MDNS.addServiceTxt("ratgdo", "tcp", "serverTime", std::to_string(time(NULL)).c_str());
-        MDNS.addServiceTxt("ratgdo", "tcp", "serverTimeStr", (const char *)timeString());
-        MDNS.addServiceTxt("ratgdo", "tcp", cfg_timeZone, userConfig->getTimeZone());
+        addTxt("serverTime", std::to_string(time(NULL)).c_str());
+        addTxt("serverTimeStr", (const char *)timeString());
+        addTxt(cfg_timeZone, userConfig->getTimeZone());
     }
 #ifdef RATGDO_ENCODER
     if (encoder_enabled)
     {
-        MDNS.addServiceTxt("ratgdo", "tcp", "manuallyOperated", garage_door.manuallyOperated ? "true" : "false");
-        MDNS.addServiceTxt("ratgdo", "tcp", "encSteps", std::to_string(encoder_last_step()).c_str());
-        MDNS.addServiceTxt("ratgdo", "tcp", "encDoorPosition", std::to_string(garage_door.encoder_door_position).c_str());
+        addTxt("manuallyOperated", garage_door.manuallyOperated ? "true" : "false");
+        addTxt("encSteps", std::to_string(encoder_last_step()).c_str());
+        addTxt("encDoorPosition", std::to_string(garage_door.encoder_door_position).c_str());
     }
 #endif
 #ifdef ESP8266
