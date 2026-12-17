@@ -253,7 +253,7 @@ void LOG::logToBuffer(const char *fmt, va_list args)
     {
         char *numptr = &lineBuffer[3];
         char *endptr;
-        uint32_t num = strtoll(numptr, &endptr, 10);
+        _millis_t num = static_cast<_millis_t>(strtoll(numptr, &endptr, 10));
         const char *ts = toHHMMSSmmm(num);
         uint32_t timestrlen = strlen(ts);
         int32_t diff = timestrlen - (int32_t)(endptr - numptr);

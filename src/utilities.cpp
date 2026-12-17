@@ -148,9 +148,9 @@ char *timeString(time_t reqTime, bool syslog)
 
 char *toHHMMSSmmm(_millis_t t)
 {
-    static char timestr[16];
-    uint32_t secs = t / 1000;
-    uint32_t ms = t % 1000;
+    static char timestr[20];
+    uint32_t secs = static_cast<uint32_t>(t / static_cast<_millis_t>(1000));
+    uint32_t ms = static_cast<uint32_t>(t % static_cast<_millis_t>(1000));
     uint32_t mins = secs / 60;
     secs = secs % 60;
     uint32_t hrs = mins / 60;
