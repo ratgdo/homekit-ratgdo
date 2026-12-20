@@ -116,6 +116,7 @@ static configSetting settings_defaults[] PROGMEM = {
     {cfg_gatewayIP, true, true, (configStr){sizeof(gatewayIPBuf), gatewayIPBuf}, NULL},
     {cfg_nameserverIP, true, true, (configStr){sizeof(nameserverIPBuf), nameserverIPBuf}, NULL},
     {cfg_passwordRequired, false, false, false, NULL},
+    {cfg_protectBasics, false, false, false, NULL},
     {cfg_wwwUsername, false, false, (configStr){sizeof(usernameBuf), usernameBuf}, NULL},
     //  Credentials are MD5 Hash... server.credentialHash(username, realm, "password");
     {cfg_wwwCredentials, false, false, (configStr){sizeof(credentialsBuf), credentialsBuf}, NULL},
@@ -338,7 +339,8 @@ bool helperNTPServer(const std::string &key, const char *value, configSetting *a
 
 bool helperTimeZone(const std::string &key, const char *value, configSetting *action)
 {
-    auto has_illegal_char = [](const char *s) -> bool {
+    auto has_illegal_char = [](const char *s) -> bool
+    {
         for (size_t i = 0; s[i] != '\0'; i++)
         {
             if (static_cast<unsigned char>(s[i]) <= 0x1F)

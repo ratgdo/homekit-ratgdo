@@ -119,6 +119,9 @@ const std::unordered_map<std::string, std::pair<const HTTPMethod, void (*)()>> b
 #endif
     {"/rest/events/subscribe", {HTTP_GET, handle_subscribe}}};
 
+// Message returned for protected status fields when not authentication and it is required.
+constexpr const char authRequired[] = "Auth required";
+
 // Declare web server on HTTP port 80.
 #ifdef ESP8266
 ESP8266WebServer server(80);
@@ -410,6 +413,58 @@ void notify_new_ipv6_address()
 };
 #endif
 
+#ifndef ESP8266
+String *ratgdoAuthenticate(HTTPAuthMethod mode, String enteredUsernameOrReq, String extraParams[])
+{
+    // ESP_LOGI(TAG, "Auth method: %d", mode);                // DIGEST_AUTH
+    // ESP_LOGI(TAG, "User: %s", enteredUsernameOrReq);       // Username
+    // ESP_LOGI(TAG, "Param 0: %s", extraParams[0].c_str());  // Realm
+    // ESP_LOGI(TAG, "Param 1: %s", extraParams[1].c_str());  // URI
+    String *pw = new String(read_door_str(nvram_ratgdo_pw, "password").c_str());
+    return pw;
+}
+#endif
+
+// Returns false if a 401 challenge was sent.
+static bool requestAuthenticated()
+{
+    if (userConfig->getPasswordRequired())
+    {
+        if (server.hasHeader("X-API-Key"))
+        {
+            // This X-API-Key method is workaround for Safari web browser not supporting Digest Authentication properly.
+            if (strcmp(server.header("X-API-Key").c_str(), userConfig->getwwwCredentials()) != 0)
+            {
+                ESP_LOGW(TAG, "X-API-Key authentication request failed");
+                server.send(403, "text/plain", "Unauthorized API Key");
+                return false;
+            }
+        }
+#ifdef ESP8266
+        else if (!server.authenticateDigest(userConfig->getwwwUsername(), userConfig->getwwwCredentials()))
+#else
+        else if (!server.authenticate(ratgdoAuthenticate))
+#endif
+        {
+            ESP_LOGW(TAG, "Authentication request failed");
+            server.requestAuthentication(DIGEST_AUTH, www_realm);
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool isAuthenticated()
+{
+    return !userConfig->getPasswordRequired() ||
+           (server.hasHeader("X-API-Key") && strcmp(server.header("X-API-Key").c_str(), userConfig->getwwwCredentials()) == 0) ||
+#ifdef ESP8266
+           server.authenticateDigest(userConfig->getwwwUsername(), userConfig->getwwwCredentials());
+#else
+           server.authenticate(ratgdoAuthenticate);
+#endif
+}
+
 void web_loop()
 {
     if (!web_setup_done)
@@ -417,6 +472,7 @@ void web_loop()
     if (recoverStoppedOTAServices())
         return;
 
+    bool basicsAuthenticated = !userConfig->getProtectBasics() || isAuthenticated();
     static char *json = status_json;
     _millis_t upTime = _millis();
     static _millis_t last_request_time = 0;
@@ -482,9 +538,9 @@ void web_loop()
         lastDoorState = garage_door.current_state;
         // We send milliseconds relative to current time... ie updated X milliseconds ago
         // First time through, zero offset from upTime, which is when we last rebooted)
-        JSON_ADD_INT(cfg_doorUpdateAt, (upTime - lastDoorUpdateAt));
-        JSON_ADD_INT(cfg_doorOpenAt, (upTime - lastDoorOpenAt));
-        JSON_ADD_INT(cfg_doorCloseAt, (upTime - lastDoorCloseAt));
+        JSON_ADD_INT(cfg_doorUpdateAt, basicsAuthenticated ? (upTime - lastDoorUpdateAt) : upTime);
+        JSON_ADD_INT(cfg_doorOpenAt, basicsAuthenticated ? (upTime - lastDoorOpenAt) : upTime);
+        JSON_ADD_INT(cfg_doorCloseAt, basicsAuthenticated ? (upTime - lastDoorCloseAt) : upTime);
     }
 #ifdef RATGDO32_DISCO
     // Feature not available on ESP8266
@@ -493,15 +549,15 @@ void web_loop()
         if (vehicleStatusChange)
         {
             vehicleStatusChange = false;
-            JSON_ADD_STR("vehicleStatus", vehicleStatus);
+            JSON_ADD_STR("vehicleStatus", basicsAuthenticated ? vehicleStatus : authRequired);
         }
         JSON_ADD_BOOL_C("assistLaser", laser.state(), last_reported_assist_laser);
     }
 #endif
     // Conditional macros, only add if value has changed
     JSON_ADD_BOOL_C("paired", homekit_is_paired(), last_reported_paired);
-    JSON_ADD_STR_C("garageDoorState", DOOR_STATE(garage_door.current_state), garage_door.current_state, last_reported_garage_door.current_state);
-    JSON_ADD_STR_C("garageLockState", REMOTES_STATE(garage_door.current_lock), garage_door.current_lock, last_reported_garage_door.current_lock);
+    JSON_ADD_STR_C("garageDoorState", basicsAuthenticated ? DOOR_STATE(garage_door.current_state) : authRequired, garage_door.current_state, last_reported_garage_door.current_state);
+    JSON_ADD_STR_C("garageLockState", basicsAuthenticated ? REMOTES_STATE(garage_door.current_lock) : authRequired, garage_door.current_lock, last_reported_garage_door.current_lock);
     JSON_ADD_BOOL_C("garageLightOn", garage_door.light, last_reported_garage_door.light);
     JSON_ADD_BOOL_C("garageMotion", garage_door.motion, last_reported_garage_door.motion);
     JSON_ADD_BOOL_C("pinBasedObst", garage_door.pinModeObstructionSensor, last_reported_garage_door.pinModeObstructionSensor);
@@ -530,7 +586,7 @@ void web_loop()
     JSON_ADD_BOOL_C("manuallyOperated", garage_door.manuallyOperated, last_reported_garage_door.manuallyOperated);
     if (encoder_enabled)
     {
-        JSON_ADD_INT_C("encDoorPosition", garage_door.encoder_door_position, last_reported_garage_door.encoder_door_position);
+        JSON_ADD_INT_C("encDoorPosition", basicsAuthenticated ? garage_door.encoder_door_position : 0xFF, last_reported_garage_door.encoder_door_position);
     }
 #endif
 
@@ -681,47 +737,6 @@ void handle_notfound()
     ESP_LOGD(TAG, "Sending 404 Not Found for: %s with method: %s to client: %s", server.uri().c_str(), http_methods[server.method()], server.client().remoteIP().toString().c_str());
     server.send_P(404, type_txt, response404);
     return;
-}
-
-#ifndef ESP8266
-String *ratgdoAuthenticate(HTTPAuthMethod mode, String enteredUsernameOrReq, String extraParams[])
-{
-    // ESP_LOGI(TAG, "Auth method: %d", mode);                // DIGEST_AUTH
-    // ESP_LOGI(TAG, "User: %s", enteredUsernameOrReq);       // Username
-    // ESP_LOGI(TAG, "Param 0: %s", extraParams[0].c_str());  // Realm
-    // ESP_LOGI(TAG, "Param 1: %s", extraParams[1].c_str());  // URI
-    String *pw = new String(read_door_str(nvram_ratgdo_pw, "password").c_str());
-    return pw;
-}
-#endif
-
-// Returns false if a 401 challenge was sent.
-static bool requestAuthenticated()
-{
-    if (userConfig->getPasswordRequired())
-    {
-        if (server.hasHeader("X-API-Key"))
-        {
-            // This X-API-Key method is workaround for Safari web browser not supporting Digest Authentication properly.
-            if (strcmp(server.header("X-API-Key").c_str(), userConfig->getwwwCredentials()) != 0)
-            {
-                ESP_LOGW(TAG, "X-API-Key authentication request failed");
-                server.send(403, "text/plain", "Unauthorized API Key");
-                return false;
-            }
-        }
-#ifdef ESP8266
-        else if (!server.authenticateDigest(userConfig->getwwwUsername(), userConfig->getwwwCredentials()))
-#else
-        else if (!server.authenticate(ratgdoAuthenticate))
-#endif
-        {
-            ESP_LOGW(TAG, "Authentication request failed");
-            server.requestAuthentication(DIGEST_AUTH, www_realm);
-            return false;
-        }
-    }
-    return true;
 }
 
 void handle_auth()
@@ -927,7 +942,9 @@ void handle_everything()
 void build_status_json(char *json)
 {
     // Build the JSON string
+    bool basicsAuthenticated = !userConfig->getProtectBasics() || isAuthenticated();
     _millis_t upTime = _millis();
+
     JSON_START(json);
     JSON_ADD_STR("gitRepo", gitRepo);
     JSON_ADD_INT("upTime", upTime);
@@ -946,10 +963,10 @@ void build_status_json(char *json)
     JSON_ADD_STR(cfg_gatewayIP, userConfig->getGatewayIP());
     JSON_ADD_STR(cfg_nameserverIP, userConfig->getNameserverIP());
     new_ipv4_address = false;
-    JSON_ADD_STR("macAddress", WiFi.macAddress().c_str());
+    JSON_ADD_STR("macAddress", basicsAuthenticated ? WiFi.macAddress().c_str() : authRequired);
     JSON_ADD_STR("wifiSSID", WiFi.SSID().c_str());
     JSON_ADD_STR("wifiRSSI", (std::to_string(WiFi.RSSI()) + " dBm, Channel " + std::to_string(WiFi.channel())).c_str());
-    JSON_ADD_STR("wifiBSSID", WiFi.BSSIDstr().c_str());
+    JSON_ADD_STR("wifiBSSID", basicsAuthenticated ? WiFi.BSSIDstr().c_str() : authRequired);
 #ifdef ESP8266
     JSON_ADD_BOOL("lockedAP", wifiConf.bssid_set);
 #else
@@ -958,13 +975,14 @@ void build_status_json(char *json)
     JSON_ADD_INT("wifiPower", userConfig->getWifiPower());
     JSON_ADD_INT(cfg_GDOSecurityType, (uint32_t)userConfig->getGDOSecurityType());
     JSON_ADD_BOOL("garageSec1Emulated", garage_door.wallPanelEmulated);
-    JSON_ADD_STR("garageDoorState", garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255));
-    JSON_ADD_STR("garageLockState", REMOTES_STATE(garage_door.current_lock));
+    JSON_ADD_STR("garageDoorState", basicsAuthenticated ? (garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255)) : authRequired);
+    JSON_ADD_STR("garageLockState", basicsAuthenticated ? REMOTES_STATE(garage_door.current_lock) : authRequired);
     JSON_ADD_BOOL("garageLightOn", garage_door.light);
     JSON_ADD_BOOL("garageMotion", garage_door.motion);
     JSON_ADD_BOOL("garageObstructed", garage_door.obstructed);
     JSON_ADD_BOOL("pinBasedObst", garage_door.pinModeObstructionSensor);
     JSON_ADD_BOOL(cfg_passwordRequired, userConfig->getPasswordRequired());
+    JSON_ADD_BOOL(cfg_protectBasics, userConfig->getProtectBasics());
     JSON_ADD_INT(cfg_rebootSeconds, (uint32_t)userConfig->getRebootSeconds());
     JSON_ADD_INT("freeHeap", free_heap);
     JSON_ADD_INT("minHeap", min_heap);
@@ -984,9 +1002,9 @@ void build_status_json(char *json)
     JSON_ADD_INT(cfg_motionTriggers, (uint32_t)motionTriggers.asInt);
     JSON_ADD_INT(cfg_LEDidle, userConfig->getLEDidle());
     // We send milliseconds relative to current time... ie updated X milliseconds ago
-    JSON_ADD_INT(cfg_doorUpdateAt, (upTime - lastDoorUpdateAt));
-    JSON_ADD_INT(cfg_doorOpenAt, (upTime - lastDoorOpenAt));
-    JSON_ADD_INT(cfg_doorCloseAt, (upTime - lastDoorCloseAt));
+    JSON_ADD_INT(cfg_doorUpdateAt, basicsAuthenticated ? (upTime - lastDoorUpdateAt) : upTime);
+    JSON_ADD_INT(cfg_doorOpenAt, basicsAuthenticated ? (upTime - lastDoorOpenAt) : upTime);
+    JSON_ADD_INT(cfg_doorCloseAt, basicsAuthenticated ? (upTime - lastDoorCloseAt) : upTime);
     JSON_ADD_BOOL(cfg_reverseOnStop, userConfig->getReverseOnStop());
     JSON_ADD_BOOL("enableNTP", enableNTP);
     if (enableNTP)
@@ -1012,8 +1030,8 @@ void build_status_json(char *json)
     JSON_ADD_BOOL(cfg_encoderReversed, userConfig->getEncoderReversed());
     if (encoder_enabled)
     {
-        JSON_ADD_INT("encSteps", (int32_t)encoder_last_step());
-        JSON_ADD_INT("encDoorPosition", (int32_t)garage_door.encoder_door_position);
+        JSON_ADD_INT("encSteps", basicsAuthenticated ? (int32_t)encoder_last_step() : 0);
+        JSON_ADD_INT("encDoorPosition", basicsAuthenticated ? (int32_t)garage_door.encoder_door_position : 0xFF);
     }
 #endif
     JSON_ADD_STR("qrPayload", qrPayload);
@@ -1067,8 +1085,8 @@ void build_status_json(char *json)
     JSON_ADD_BOOL("distanceSensor", garage_door.has_distance_sensor);
     if (garage_door.has_distance_sensor)
     {
-        JSON_ADD_STR("vehicleStatus", vehicleStatus);
-        JSON_ADD_INT("vehicleDist", (uint32_t)vehicleDistance);
+        JSON_ADD_STR("vehicleStatus", basicsAuthenticated ? vehicleStatus : authRequired);
+        JSON_ADD_INT("vehicleDist", basicsAuthenticated ? (uint32_t)vehicleDistance : 0);
         last_reported_assist_laser = laser.state();
         JSON_ADD_BOOL("assistLaser", last_reported_assist_laser);
     }
@@ -1161,6 +1179,7 @@ void add_dynamic_mdns()
     addTxt("openDuration", std::to_string(garage_door.openDuration).c_str());
     addTxt("closeDuration", std::to_string(garage_door.closeDuration).c_str());
     addTxt(cfg_passwordRequired, userConfig->getPasswordRequired() ? "true" : "false");
+    addTxt(cfg_protectBasics, userConfig->getProtectBasics() ? "true" : "false");
     // We send milliseconds relative to current time... ie updated X milliseconds ago
     addTxt(cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
     addTxt(cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
@@ -1567,6 +1586,8 @@ void SSEheartbeat(SSESubscription *s)
     {
         static int8_t lastRSSI = 0;
         static char *json = status_json;
+        bool basicsAuthenticated = !userConfig->getProtectBasics() || isAuthenticated();
+
         JSON_START(json);
         JSON_ADD_INT("upTime", _millis());
         JSON_ADD_INT("freeHeap", free_heap);
@@ -1586,7 +1607,7 @@ void SSEheartbeat(SSESubscription *s)
         if (garage_door.has_distance_sensor && (lastVehicleDistance != vehicleDistance))
         {
             lastVehicleDistance = vehicleDistance;
-            JSON_ADD_INT("vehicleDist", (uint32_t)vehicleDistance);
+            JSON_ADD_INT("vehicleDist", basicsAuthenticated ? (uint32_t)vehicleDistance : 0);
         }
 #endif
         if (lastRSSI != WiFi.RSSI())

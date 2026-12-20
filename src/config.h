@@ -62,6 +62,7 @@ constexpr char cfg_subnetMask[] PROGMEM = "subnetMask";
 constexpr char cfg_gatewayIP[] PROGMEM = "gatewayIP";
 constexpr char cfg_nameserverIP[] PROGMEM = "nameserverIP";
 constexpr char cfg_passwordRequired[] PROGMEM = "passwordRequired";
+constexpr char cfg_protectBasics[] PROGMEM = "protectBasics";
 constexpr char cfg_wwwUsername[] PROGMEM = "wwwUsername";
 constexpr char cfg_wwwCredentials[] PROGMEM = "wwwCredentials";
 constexpr char cfg_GDOSecurityType[] PROGMEM = "GDOSecurityType";
@@ -190,6 +191,7 @@ public:
     const char *getGatewayIP() { return (std::get<configStr>(get(cfg_gatewayIP)).str); };
     const char *getNameserverIP() { return (std::get<configStr>(get(cfg_nameserverIP)).str); };
     bool getPasswordRequired() { return std::get<bool>(get(cfg_passwordRequired)); };
+    bool getProtectBasics() { return std::get<bool>(get(cfg_protectBasics)); };
     const char *getwwwUsername() { return (std::get<configStr>(get(cfg_wwwUsername)).str); };
     const char *getwwwCredentials() { return (std::get<configStr>(get(cfg_wwwCredentials)).str); };
     uint32_t getGDOSecurityType() { return std::get<int>(get(cfg_GDOSecurityType)); };
