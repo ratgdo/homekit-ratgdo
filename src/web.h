@@ -50,6 +50,7 @@ extern _millis_t lastDoorOpenAt;
 extern _millis_t lastDoorCloseAt;
 
 extern bool web_setup_done;
+extern bool protectBasics;
 
 extern void notify_new_ipv4_address();
 extern void notify_new_ipv6_address();

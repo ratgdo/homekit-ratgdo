@@ -31,6 +31,7 @@
 #include "comms.h"
 #include "led.h"
 #include "homekit.h"
+#include "web.h"
 #include "provision.h"
 #ifdef RATGDO32_DISCO
 #include "vehicle.h"
@@ -86,6 +87,7 @@ bool helperLightHomeKit(const std::string &key, const char *value, configSetting
 bool helperMotionHomeKit(const std::string &key, const char *value, configSetting *action);
 bool helperStopDoorHomeKit(const std::string &key, const char *value, configSetting *action);
 #endif
+bool helperProtectBasics(const std::string &key, const char *value, configSetting *action);
 
 #ifdef ESP8266
 static inline bool isPROGMEM(const void *ptr)
@@ -116,7 +118,7 @@ static configSetting settings_defaults[] PROGMEM = {
     {cfg_gatewayIP, true, true, (configStr){sizeof(gatewayIPBuf), gatewayIPBuf}, NULL},
     {cfg_nameserverIP, true, true, (configStr){sizeof(nameserverIPBuf), nameserverIPBuf}, NULL},
     {cfg_passwordRequired, false, false, false, NULL},
-    {cfg_protectBasics, false, false, false, NULL},
+    {cfg_protectBasics, false, false, false, helperProtectBasics},
     {cfg_wwwUsername, false, false, (configStr){sizeof(usernameBuf), usernameBuf}, NULL},
     //  Credentials are MD5 Hash... server.credentialHash(username, realm, "password");
     {cfg_wwwCredentials, false, false, (configStr){sizeof(credentialsBuf), credentialsBuf}, NULL},
@@ -394,6 +396,14 @@ bool helperSyslogEn(const std::string &key, const char *value, configSetting *ac
     syslogPort = userConfig->getSyslogPort();
     syslogEn = userConfig->getSyslogEn();
     syslogFacility = userConfig->getSyslogFacility();
+    return true;
+}
+
+bool helperProtectBasics(const std::string &key, const char *value, configSetting *action)
+{
+    userConfig->set(key, value);
+    // We check on this in web_loop so we want it to be as efficient as possible
+    protectBasics = userConfig->getProtectBasics();
     return true;
 }
 

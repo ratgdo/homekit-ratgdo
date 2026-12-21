@@ -121,6 +121,7 @@ const std::unordered_map<std::string, std::pair<const HTTPMethod, void (*)()>> b
 
 // Message returned for protected status fields when not authentication and it is required.
 constexpr const char authRequired[] = "Auth required";
+bool protectBasics = false;
 
 // Declare web server on HTTP port 80.
 #ifdef ESP8266
@@ -472,7 +473,7 @@ void web_loop()
     if (recoverStoppedOTAServices())
         return;
 
-    bool basicsAuthenticated = !userConfig->getProtectBasics() || isAuthenticated();
+    bool basicsAuthenticated = !protectBasics || isAuthenticated();
     static char *json = status_json;
     _millis_t upTime = _millis();
     static _millis_t last_request_time = 0;
@@ -728,6 +729,7 @@ void setup_web()
         ESP_LOGE(TAG, "Failed to add MDNS service for _ratgdo._tcp on port 80");
     }
 
+    protectBasics = userConfig->getProtectBasics();
     web_setup_done = true;
     return;
 }
@@ -942,7 +944,7 @@ void handle_everything()
 void build_status_json(char *json)
 {
     // Build the JSON string
-    bool basicsAuthenticated = !userConfig->getProtectBasics() || isAuthenticated();
+    bool basicsAuthenticated = !protectBasics || isAuthenticated();
     _millis_t upTime = _millis();
 
     JSON_START(json);
@@ -982,7 +984,7 @@ void build_status_json(char *json)
     JSON_ADD_BOOL("garageObstructed", garage_door.obstructed);
     JSON_ADD_BOOL("pinBasedObst", garage_door.pinModeObstructionSensor);
     JSON_ADD_BOOL(cfg_passwordRequired, userConfig->getPasswordRequired());
-    JSON_ADD_BOOL(cfg_protectBasics, userConfig->getProtectBasics());
+    JSON_ADD_BOOL(cfg_protectBasics, protectBasics);
     JSON_ADD_INT(cfg_rebootSeconds, (uint32_t)userConfig->getRebootSeconds());
     JSON_ADD_INT("freeHeap", free_heap);
     JSON_ADD_INT("minHeap", min_heap);
@@ -1128,8 +1130,6 @@ void add_static_mdns()
     MDNS.addServiceTxt("ratgdo", "tcp", "firmwareDate", __DATE__ " " __TIME__);
     MDNS.addServiceTxt("ratgdo", "tcp", cfg_deviceName, userConfig->getDeviceName());
     MDNS.addServiceTxt("ratgdo", "tcp", "gitRepo", gitRepo);
-    MDNS.addServiceTxt("ratgdo", "tcp", "macAddress", WiFi.macAddress().c_str());
-    MDNS.addServiceTxt("ratgdo", "tcp", "wifiSSID", WiFi.SSID().c_str());
 #ifdef RATGDO32_DISCO
     MDNS.addServiceTxt("ratgdo", "tcp", "distanceSensor", garage_door.has_distance_sensor ? "true" : "false");
 #endif
@@ -1157,12 +1157,24 @@ void add_dynamic_mdns()
 
     _millis_t upTime = _millis();
     addTxt("upTime", std::to_string(upTime).c_str());
-    addTxt("wifiRSSI", std::to_string(WiFi.RSSI()).c_str());
-    addTxt("wifiChannel", std::to_string(WiFi.channel()).c_str());
-    addTxt("wifiBSSID", WiFi.BSSIDstr().c_str());
     addTxt("paired", homekit_is_paired() ? "true" : "false");
-    addTxt("garageDoorState", DOOR_STATE(garage_door.current_state));
-    addTxt("garageLockState", REMOTES_STATE(garage_door.current_lock));
+    addTxt(cfg_protectBasics, protectBasics ? "true" : "false");
+    if (!protectBasics)
+    {
+        addTxt("garageDoorState", DOOR_STATE(garage_door.current_state));
+        addTxt("garageLockState", REMOTES_STATE(garage_door.current_lock));
+        // We send milliseconds relative to current time... ie updated X milliseconds ago
+        addTxt(cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
+        addTxt(cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
+        addTxt(cfg_doorCloseAt, std::to_string(upTime - lastDoorCloseAt).c_str());
+#ifdef RATGDO32_DISCO
+        if (garage_door.has_distance_sensor)
+        {
+            addTxt("vehicleStatus", (const char *)vehicleStatus);
+            addTxt("vehicleDist", std::to_string((uint32_t)vehicleDistance).c_str());
+        }
+#endif
+    }
     addTxt("garageLightOn", garage_door.light ? "true" : "false");
     addTxt("garageMotion", garage_door.motion ? "true" : "false");
     addTxt("garageObstructed", garage_door.obstructed ? "true" : "false");
@@ -1179,18 +1191,6 @@ void add_dynamic_mdns()
     addTxt("openDuration", std::to_string(garage_door.openDuration).c_str());
     addTxt("closeDuration", std::to_string(garage_door.closeDuration).c_str());
     addTxt(cfg_passwordRequired, userConfig->getPasswordRequired() ? "true" : "false");
-    addTxt(cfg_protectBasics, userConfig->getProtectBasics() ? "true" : "false");
-    // We send milliseconds relative to current time... ie updated X milliseconds ago
-    addTxt(cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
-    addTxt(cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
-    addTxt(cfg_doorCloseAt, std::to_string(upTime - lastDoorCloseAt).c_str());
-#ifdef RATGDO32_DISCO
-    if (garage_door.has_distance_sensor)
-    {
-        addTxt("vehicleStatus", (const char *)vehicleStatus);
-        addTxt("vehicleDist", std::to_string((uint32_t)vehicleDistance).c_str());
-    }
-#endif
     if (enableNTP && (bool)clockSet)
     {
         addTxt("serverTime", std::to_string(time(NULL)).c_str());
@@ -1201,8 +1201,11 @@ void add_dynamic_mdns()
     if (encoder_enabled)
     {
         addTxt("manuallyOperated", garage_door.manuallyOperated ? "true" : "false");
-        addTxt("encSteps", std::to_string(encoder_last_step()).c_str());
-        addTxt("encDoorPosition", std::to_string(garage_door.encoder_door_position).c_str());
+        if (!protectBasics)
+        {
+            addTxt("encSteps", std::to_string(encoder_last_step()).c_str());
+            addTxt("encDoorPosition", std::to_string(garage_door.encoder_door_position).c_str());
+        }
     }
 #endif
 #ifdef ESP8266
@@ -1586,7 +1589,7 @@ void SSEheartbeat(SSESubscription *s)
     {
         static int8_t lastRSSI = 0;
         static char *json = status_json;
-        bool basicsAuthenticated = !userConfig->getProtectBasics() || isAuthenticated();
+        bool basicsAuthenticated = !protectBasics || isAuthenticated();
 
         JSON_START(json);
         JSON_ADD_INT("upTime", _millis());
