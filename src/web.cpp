@@ -22,6 +22,7 @@
 #ifndef ESP8266
 #include <atomic>
 #endif
+#include <algorithm>
 
 // ESP system includes
 #include <Ticker.h>
@@ -97,27 +98,40 @@ void add_dynamic_mdns();
 
 // Built in URI handlers
 const char restEvents[] = "/rest/events/";
-const std::unordered_map<std::string, std::pair<const HTTPMethod, void (*)()>> builtInUri = {
-    {"/status.json", {HTTP_GET, handle_status}},
-    {"/reset", {HTTP_POST, handle_reset}},
-    {"/reboot", {HTTP_POST, handle_reboot}},
-    {"/setgdo", {HTTP_POST, handle_setgdo}},
-    {"/logout", {HTTP_GET, handle_logout}},
-    {"/auth", {HTTP_GET, handle_auth}},
-    {"/showlog", {HTTP_GET, handle_showlog}},
-    {"/showrebootlog", {HTTP_GET, handle_showrebootlog}},
-    {"/wifiap", {HTTP_POST, handle_wifiap}},
-    {"/wifinets", {HTTP_GET, handle_wifinets}},
-    {"/setssid", {HTTP_POST, handle_setssid}},
-    {"/rescan", {HTTP_POST, handle_rescan}},
-    {"/crashlog", {HTTP_GET, handle_crashlog}},
-    {"/clearcrashlog", {HTTP_GET, handle_clearcrashlog}},
-    {"/healthcheck", {HTTP_GET, handle_healthcheck}},
+using HandlerPair = std::pair<HTTPMethod, void (*)()>;
+using RouteEntry = std::pair<std::string_view, HandlerPair>;
+
+constexpr std::array builtInUri = {
+    RouteEntry{"/status.json", {HTTP_GET, handle_status}},
+    RouteEntry{"/reset", {HTTP_POST, handle_reset}},
+    RouteEntry{"/reboot", {HTTP_POST, handle_reboot}},
+    RouteEntry{"/setgdo", {HTTP_POST, handle_setgdo}},
+    RouteEntry{"/logout", {HTTP_GET, handle_logout}},
+    RouteEntry{"/auth", {HTTP_GET, handle_auth}},
+    RouteEntry{"/showlog", {HTTP_GET, handle_showlog}},
+    RouteEntry{"/showrebootlog", {HTTP_GET, handle_showrebootlog}},
+    RouteEntry{"/wifiap", {HTTP_POST, handle_wifiap}},
+    RouteEntry{"/wifinets", {HTTP_GET, handle_wifinets}},
+    RouteEntry{"/setssid", {HTTP_POST, handle_setssid}},
+    RouteEntry{"/rescan", {HTTP_POST, handle_rescan}},
+    RouteEntry{"/crashlog", {HTTP_GET, handle_crashlog}},
+    RouteEntry{"/clearcrashlog", {HTTP_GET, handle_clearcrashlog}},
+    RouteEntry{"/healthcheck", {HTTP_GET, handle_healthcheck}},
 #ifdef CRASH_DEBUG
-    {"/forcecrash", {HTTP_POST, handle_forcecrash}},
-    {"/crashoom", {HTTP_POST, handle_crash_oom}},
+    RouteEntry{"/forcecrash", {HTTP_POST, handle_forcecrash}},
+    RouteEntry{"/crashoom", {HTTP_POST, handle_crash_oom}},
 #endif
-    {"/rest/events/subscribe", {HTTP_GET, handle_subscribe}}};
+    RouteEntry{"/rest/events/subscribe", {HTTP_GET, handle_subscribe}}};
+
+constexpr const HandlerPair *find_builtInHandler(std::string_view target_uri)
+{
+    for (const auto &entry : builtInUri)
+    {
+        if (entry.first == target_uri)
+            return &entry.second;
+    }
+    return nullptr;
+}
 
 // Message returned for protected status fields when not authentication and it is required.
 constexpr const char authRequired[] = "Auth required";
@@ -806,13 +820,14 @@ void load_page(const char *page)
         server.send_P(303, type_txt, "", 0);
         return;
     }
-    else if (webcontent.count(page) == 0)
+    else if (find_webcontent(std::string_view(page)) == nullptr)
         return handle_notfound();
 
-    const unsigned char *data = webcontent.at(page).data;
-    int length = webcontent.at(page).length;
-    const char *typeP = webcontent.at(page).type;
-    const char *crc32 = webcontent.at(page).crc32.c_str();
+    const pageContent *content = find_webcontent(std::string_view(page));
+    const unsigned char *data = content->data;
+    int length = content->length;
+    const char *typeP = content->type;
+    const char *crc32 = content->crc32;
     // need local copy as strcmp_P cannot take two PSTR()'s
     char type[MAX_MIME_TYPE_LEN];
     strncpy_P(type, typeP, MAX_MIME_TYPE_LEN);
@@ -870,11 +885,11 @@ void handle_everything()
     const char *uri = page.c_str();
 
     // too verbose... ESP_LOGI(TAG, "Handle everything for %s", uri);
-    if (builtInUri.count(uri) > 0)
+    if (const auto *handler = find_builtInHandler(std::string_view(uri)))
     {
         // requested page matches one of our built-in handlers
         ESP_LOGD(TAG, "Client %s requesting: %s (method: %s)", server.client().remoteIP().toString().c_str(), uri, http_methods[method]);
-        if (method == builtInUri.at(uri).first)
+        if (method == handler->first)
         {
             // WiFi provisioning is unauthenticated in Soft AP mode, but must
             // require credentials once the device is on the LAN.
@@ -888,7 +903,7 @@ void handle_everything()
                     return;
                 }
             }
-            builtInUri.at(uri).second();
+            handler->second();
         }
         else
         {
