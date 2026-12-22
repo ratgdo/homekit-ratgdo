@@ -135,7 +135,7 @@ constexpr const HandlerPair *find_builtInHandler(std::string_view target_uri)
 
 // Message returned for protected status fields when not authentication and it is required.
 constexpr const char authRequired[] = "Auth required";
-bool protectBasics = false;
+bool protectSensitive = false;
 
 // Declare web server on HTTP port 80.
 #ifdef ESP8266
@@ -488,12 +488,12 @@ void web_loop()
         return;
 
     static bool lastIncludeSensitive = false;
-    bool includeSensitive = !protectBasics || isAuthenticated();
+    bool includeSensitive = !protectSensitive || isAuthenticated();
     bool authChanged = includeSensitive != lastIncludeSensitive;
     if (authChanged)
     {
         lastIncludeSensitive = includeSensitive;
-        ESP_LOGI(TAG, "Authenticated: %s", includeSensitive ? "true" : "false");
+        ESP_LOGD(TAG, "Include Sensitive data: %s", includeSensitive ? "true" : "false");
     }
     static char *json = status_json;
     _millis_t upTime = _millis();
@@ -771,7 +771,7 @@ void setup_web()
         ESP_LOGE(TAG, "Failed to add MDNS service for _ratgdo._tcp on port 80");
     }
 
-    protectBasics = userConfig->getProtectBasics();
+    protectSensitive = userConfig->getProtectSensitive();
     web_setup_done = true;
     return;
 }
@@ -987,7 +987,7 @@ void handle_everything()
 void build_status_json(char *json)
 {
     // Build the JSON string
-    bool includeSensitive = !protectBasics || isAuthenticated();
+    bool includeSensitive = !protectSensitive || isAuthenticated();
     _millis_t upTime = _millis();
 
     JSON_START(json);
@@ -1027,7 +1027,7 @@ void build_status_json(char *json)
     JSON_ADD_BOOL("garageObstructed", garage_door.obstructed);
     JSON_ADD_BOOL("pinBasedObst", garage_door.pinModeObstructionSensor);
     JSON_ADD_BOOL(cfg_passwordRequired, userConfig->getPasswordRequired());
-    JSON_ADD_BOOL(cfg_protectBasics, protectBasics);
+    JSON_ADD_BOOL(cfg_protectSensitive, protectSensitive);
     JSON_ADD_INT(cfg_rebootSeconds, (uint32_t)userConfig->getRebootSeconds());
     JSON_ADD_INT("freeHeap", free_heap);
     JSON_ADD_INT("minHeap", min_heap);
@@ -1201,8 +1201,8 @@ void add_dynamic_mdns()
     _millis_t upTime = _millis();
     addTxt("upTime", std::to_string(upTime).c_str());
     addTxt("paired", homekit_is_paired() ? "true" : "false");
-    addTxt(cfg_protectBasics, protectBasics ? "true" : "false");
-    if (!protectBasics)
+    addTxt(cfg_protectSensitive, protectSensitive ? "true" : "false");
+    if (!protectSensitive)
     {
         addTxt("garageDoorState", DOOR_STATE(garage_door.current_state));
         addTxt("garageLockState", REMOTES_STATE(garage_door.current_lock));
@@ -1244,7 +1244,7 @@ void add_dynamic_mdns()
     if (encoder_enabled)
     {
         addTxt("manuallyOperated", garage_door.manuallyOperated ? "true" : "false");
-        if (!protectBasics)
+        if (!protectSensitive)
         {
             addTxt("encSteps", std::to_string(encoder_last_step()).c_str());
             addTxt("encDoorPosition", std::to_string(garage_door.encoder_door_position).c_str());
@@ -1632,7 +1632,7 @@ void SSEheartbeat(SSESubscription *s)
     {
         static int8_t lastRSSI = 0;
         static char *json = status_json;
-        bool includeSensitive = !protectBasics || isAuthenticated();
+        bool includeSensitive = !protectSensitive || isAuthenticated();
 
         JSON_START(json);
         JSON_ADD_INT("upTime", _millis());

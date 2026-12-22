@@ -165,9 +165,9 @@ function toggleHardwiredBypassRow() {
     checkbox.disabled = !enabled;
 }
 
-function toggleProtectBasics() {
+function toggleProtectSensitive() {
     const enabled = document.getElementById("pwreq").checked;
-    const checkbox = document.getElementById("protectBasics");
+    const checkbox = document.getElementById("protectSensitive");
     checkbox.disabled = !enabled;
 }
 
@@ -423,7 +423,7 @@ function setElementsFromStatus(status) {
                 document.getElementById("wpDisconnectOnTx").disabled = (value != 1);
                 toggleEncoderOptions();
                 toggleHardwiredBypassRow();
-                toggleProtectBasics();
+                toggleProtectSensitive();
                 break;
             case "pinBasedObst":
                 document.getElementById(key).innerHTML = (value == true) ? "&nbsp;(Pin-based)" : "&nbsp;(Message)";
@@ -443,11 +443,11 @@ function setElementsFromStatus(status) {
                 break;
             case "passwordRequired":
                 document.getElementById("pwreq").checked = value;
-                toggleProtectBasics();
+                toggleProtectSensitive();
                 break;
-            case "protectBasics":
+            case "protectSensitive":
                 document.getElementById(key).checked = value;
-                toggleProtectBasics();
+                toggleProtectSensitive();
                 break;
             case "LEDidle":
                 document.getElementById("LEDidle0").checked = (value == 0) ? true : false;
@@ -1469,7 +1469,7 @@ async function saveSettings() {
     const gdoSec = (document.getElementById("gdosec1").checked) ? '1'
         : (document.getElementById("gdosec2").checked) ? '2' : '3';
     const pwReq = (document.getElementById("pwreq").checked) ? '1' : '0';
-    const protectBasics = (document.getElementById("protectBasics").checked) ? '1' : '0';
+    const protectSensitive = (document.getElementById("protectSensitive").checked) ? '1' : '0';
 
     const motionTriggers = getMotionTriggers();
     let occupancyDuration = Math.max(parseInt(document.getElementById("occupancyDuration").value), 0);
@@ -1556,7 +1556,7 @@ async function saveSettings() {
 
     const reboot = await setGDO("GDOSecurityType", gdoSec,
         "passwordRequired", pwReq,
-        "protectBasics", protectBasics,
+        "protectSensitive", protectSensitive,
         "rebootSeconds", (rebootHours * 60 * 60),
         "deviceName", newDeviceName,
         "wifiPhyMode", wifiPhyMode,
