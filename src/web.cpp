@@ -487,7 +487,14 @@ void web_loop()
     if (recoverStoppedOTAServices())
         return;
 
-    bool basicsAuthenticated = !protectBasics || isAuthenticated();
+    static bool lastIncludeSensitive = false;
+    bool includeSensitive = !protectBasics || isAuthenticated();
+    bool authChanged = includeSensitive != lastIncludeSensitive;
+    if (authChanged)
+    {
+        lastIncludeSensitive = includeSensitive;
+        ESP_LOGI(TAG, "Authenticated: %s", includeSensitive ? "true" : "false");
+    }
     static char *json = status_json;
     _millis_t upTime = _millis();
     static _millis_t last_request_time = 0;
@@ -509,6 +516,7 @@ void web_loop()
 
     TAKE_MUTEX();
     JSON_START(json);
+    bool doorUpdateTimesIncluded = false;
     if (garage_door.active && garage_door.current_state != lastDoorState)
     {
         ESP_LOGD(TAG, "Current Door State changing from %s to %s", DOOR_STATE(lastDoorState), DOOR_STATE(garage_door.current_state));
@@ -553,26 +561,46 @@ void web_loop()
         lastDoorState = garage_door.current_state;
         // We send milliseconds relative to current time... ie updated X milliseconds ago
         // First time through, zero offset from upTime, which is when we last rebooted)
-        JSON_ADD_INT(cfg_doorUpdateAt, basicsAuthenticated ? (upTime - lastDoorUpdateAt) : upTime);
-        JSON_ADD_INT(cfg_doorOpenAt, basicsAuthenticated ? (upTime - lastDoorOpenAt) : upTime);
-        JSON_ADD_INT(cfg_doorCloseAt, basicsAuthenticated ? (upTime - lastDoorCloseAt) : upTime);
+        JSON_ADD_INT(cfg_doorUpdateAt, includeSensitive ? (upTime - lastDoorUpdateAt) : upTime);
+        JSON_ADD_INT(cfg_doorOpenAt, includeSensitive ? (upTime - lastDoorOpenAt) : upTime);
+        JSON_ADD_INT(cfg_doorCloseAt, includeSensitive ? (upTime - lastDoorCloseAt) : upTime);
+        doorUpdateTimesIncluded = true;
+    }
+
+    if (authChanged)
+    {
+        // Authentication state changed (from on to off or vice versa). Update the sensitive information for the client.
+        JSON_ADD_STR("macAddress", includeSensitive ? WiFi.macAddress().c_str() : authRequired);
+        JSON_ADD_STR("wifiBSSID", includeSensitive ? WiFi.BSSIDstr().c_str() : authRequired);
+        if (!doorUpdateTimesIncluded)
+        {
+            JSON_ADD_INT(cfg_doorUpdateAt, includeSensitive ? (upTime - lastDoorUpdateAt) : upTime);
+            JSON_ADD_INT(cfg_doorOpenAt, includeSensitive ? (upTime - lastDoorOpenAt) : upTime);
+            JSON_ADD_INT(cfg_doorCloseAt, includeSensitive ? (upTime - lastDoorCloseAt) : upTime);
+        }
+        // Reseting these to UNKNOWN forces them to be reported again... down below
+        last_reported_garage_door.current_state = static_cast<decltype(last_reported_garage_door.current_state)>(0xff);
+        last_reported_garage_door.current_lock = static_cast<decltype(last_reported_garage_door.current_lock)>(0xff);
+#ifdef RATGDO_ENCODER
+        last_reported_garage_door.encoder_door_position = static_cast<decltype(last_reported_garage_door.encoder_door_position)>(0xff);
+#endif
     }
 #ifdef RATGDO32_DISCO
     // Feature not available on ESP8266
     if (garage_door.has_distance_sensor)
     {
-        if (vehicleStatusChange)
+        if (vehicleStatusChange || authChanged)
         {
             vehicleStatusChange = false;
-            JSON_ADD_STR("vehicleStatus", basicsAuthenticated ? vehicleStatus : authRequired);
+            JSON_ADD_STR("vehicleStatus", includeSensitive ? vehicleStatus : authRequired);
         }
         JSON_ADD_BOOL_C("assistLaser", laser.state(), last_reported_assist_laser);
     }
 #endif
     // Conditional macros, only add if value has changed
     JSON_ADD_BOOL_C("paired", homekit_is_paired(), last_reported_paired);
-    JSON_ADD_STR_C("garageDoorState", basicsAuthenticated ? DOOR_STATE(garage_door.current_state) : authRequired, garage_door.current_state, last_reported_garage_door.current_state);
-    JSON_ADD_STR_C("garageLockState", basicsAuthenticated ? REMOTES_STATE(garage_door.current_lock) : authRequired, garage_door.current_lock, last_reported_garage_door.current_lock);
+    JSON_ADD_STR_C("garageDoorState", includeSensitive ? DOOR_STATE(garage_door.current_state) : authRequired, garage_door.current_state, last_reported_garage_door.current_state);
+    JSON_ADD_STR_C("garageLockState", includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired, garage_door.current_lock, last_reported_garage_door.current_lock);
     JSON_ADD_BOOL_C("garageLightOn", garage_door.light, last_reported_garage_door.light);
     JSON_ADD_BOOL_C("garageMotion", garage_door.motion, last_reported_garage_door.motion);
     JSON_ADD_BOOL_C("pinBasedObst", garage_door.pinModeObstructionSensor, last_reported_garage_door.pinModeObstructionSensor);
@@ -601,7 +629,7 @@ void web_loop()
     JSON_ADD_BOOL_C("manuallyOperated", garage_door.manuallyOperated, last_reported_garage_door.manuallyOperated);
     if (encoder_enabled)
     {
-        JSON_ADD_INT_C("encDoorPosition", basicsAuthenticated ? garage_door.encoder_door_position : 0xFF, last_reported_garage_door.encoder_door_position);
+        JSON_ADD_INT_C("encDoorPosition", includeSensitive ? garage_door.encoder_door_position : 0xFF, last_reported_garage_door.encoder_door_position);
     }
 #endif
 
@@ -959,7 +987,7 @@ void handle_everything()
 void build_status_json(char *json)
 {
     // Build the JSON string
-    bool basicsAuthenticated = !protectBasics || isAuthenticated();
+    bool includeSensitive = !protectBasics || isAuthenticated();
     _millis_t upTime = _millis();
 
     JSON_START(json);
@@ -980,10 +1008,10 @@ void build_status_json(char *json)
     JSON_ADD_STR(cfg_gatewayIP, userConfig->getGatewayIP());
     JSON_ADD_STR(cfg_nameserverIP, userConfig->getNameserverIP());
     new_ipv4_address = false;
-    JSON_ADD_STR("macAddress", basicsAuthenticated ? WiFi.macAddress().c_str() : authRequired);
+    JSON_ADD_STR("macAddress", includeSensitive ? WiFi.macAddress().c_str() : authRequired);
     JSON_ADD_STR("wifiSSID", WiFi.SSID().c_str());
     JSON_ADD_STR("wifiRSSI", (std::to_string(WiFi.RSSI()) + " dBm, Channel " + std::to_string(WiFi.channel())).c_str());
-    JSON_ADD_STR("wifiBSSID", basicsAuthenticated ? WiFi.BSSIDstr().c_str() : authRequired);
+    JSON_ADD_STR("wifiBSSID", includeSensitive ? WiFi.BSSIDstr().c_str() : authRequired);
 #ifdef ESP8266
     JSON_ADD_BOOL("lockedAP", wifiConf.bssid_set);
 #else
@@ -992,8 +1020,8 @@ void build_status_json(char *json)
     JSON_ADD_INT("wifiPower", userConfig->getWifiPower());
     JSON_ADD_INT(cfg_GDOSecurityType, (uint32_t)userConfig->getGDOSecurityType());
     JSON_ADD_BOOL("garageSec1Emulated", garage_door.wallPanelEmulated);
-    JSON_ADD_STR("garageDoorState", basicsAuthenticated ? (garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255)) : authRequired);
-    JSON_ADD_STR("garageLockState", basicsAuthenticated ? REMOTES_STATE(garage_door.current_lock) : authRequired);
+    JSON_ADD_STR("garageDoorState", includeSensitive ? (garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255)) : authRequired);
+    JSON_ADD_STR("garageLockState", includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired);
     JSON_ADD_BOOL("garageLightOn", garage_door.light);
     JSON_ADD_BOOL("garageMotion", garage_door.motion);
     JSON_ADD_BOOL("garageObstructed", garage_door.obstructed);
@@ -1019,9 +1047,9 @@ void build_status_json(char *json)
     JSON_ADD_INT(cfg_motionTriggers, (uint32_t)motionTriggers.asInt);
     JSON_ADD_INT(cfg_LEDidle, userConfig->getLEDidle());
     // We send milliseconds relative to current time... ie updated X milliseconds ago
-    JSON_ADD_INT(cfg_doorUpdateAt, basicsAuthenticated ? (upTime - lastDoorUpdateAt) : upTime);
-    JSON_ADD_INT(cfg_doorOpenAt, basicsAuthenticated ? (upTime - lastDoorOpenAt) : upTime);
-    JSON_ADD_INT(cfg_doorCloseAt, basicsAuthenticated ? (upTime - lastDoorCloseAt) : upTime);
+    JSON_ADD_INT(cfg_doorUpdateAt, includeSensitive ? (upTime - lastDoorUpdateAt) : upTime);
+    JSON_ADD_INT(cfg_doorOpenAt, includeSensitive ? (upTime - lastDoorOpenAt) : upTime);
+    JSON_ADD_INT(cfg_doorCloseAt, includeSensitive ? (upTime - lastDoorCloseAt) : upTime);
     JSON_ADD_BOOL(cfg_reverseOnStop, userConfig->getReverseOnStop());
     JSON_ADD_BOOL("enableNTP", enableNTP);
     if (enableNTP)
@@ -1047,8 +1075,8 @@ void build_status_json(char *json)
     JSON_ADD_BOOL(cfg_encoderReversed, userConfig->getEncoderReversed());
     if (encoder_enabled)
     {
-        JSON_ADD_INT("encSteps", basicsAuthenticated ? (int32_t)encoder_last_step() : 0);
-        JSON_ADD_INT("encDoorPosition", basicsAuthenticated ? (int32_t)garage_door.encoder_door_position : 0xFF);
+        JSON_ADD_INT("encSteps", includeSensitive ? (int32_t)encoder_last_step() : 0);
+        JSON_ADD_INT("encDoorPosition", includeSensitive ? (int32_t)garage_door.encoder_door_position : 0xFF);
     }
 #endif
     JSON_ADD_STR("qrPayload", qrPayload);
@@ -1102,8 +1130,8 @@ void build_status_json(char *json)
     JSON_ADD_BOOL("distanceSensor", garage_door.has_distance_sensor);
     if (garage_door.has_distance_sensor)
     {
-        JSON_ADD_STR("vehicleStatus", basicsAuthenticated ? vehicleStatus : authRequired);
-        JSON_ADD_INT("vehicleDist", basicsAuthenticated ? (uint32_t)vehicleDistance : 0);
+        JSON_ADD_STR("vehicleStatus", includeSensitive ? vehicleStatus : authRequired);
+        JSON_ADD_INT("vehicleDist", includeSensitive ? (uint32_t)vehicleDistance : 0);
         last_reported_assist_laser = laser.state();
         JSON_ADD_BOOL("assistLaser", last_reported_assist_laser);
     }
@@ -1604,7 +1632,7 @@ void SSEheartbeat(SSESubscription *s)
     {
         static int8_t lastRSSI = 0;
         static char *json = status_json;
-        bool basicsAuthenticated = !protectBasics || isAuthenticated();
+        bool includeSensitive = !protectBasics || isAuthenticated();
 
         JSON_START(json);
         JSON_ADD_INT("upTime", _millis());
@@ -1625,7 +1653,7 @@ void SSEheartbeat(SSESubscription *s)
         if (garage_door.has_distance_sensor && (lastVehicleDistance != vehicleDistance))
         {
             lastVehicleDistance = vehicleDistance;
-            JSON_ADD_INT("vehicleDist", basicsAuthenticated ? (uint32_t)vehicleDistance : 0);
+            JSON_ADD_INT("vehicleDist", includeSensitive ? (uint32_t)vehicleDistance : 0);
         }
 #endif
         if (lastRSSI != WiFi.RSSI())
