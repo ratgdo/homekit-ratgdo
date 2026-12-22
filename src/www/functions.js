@@ -829,7 +829,7 @@ async function checkStatus() {
     }
 
     Promise.allSettled([
-        fetch("status.json")
+        fetch("status.json", { method: "GET", headers: { 'X-API-Key': passwordHash } })
             .then((response) => {
                 if (!response.ok || response.status !== 200) {
                     throw new Error(`HTTP error: ${response.status}`);
@@ -859,7 +859,7 @@ async function checkStatus() {
 
         checkCondition((!evtSource || evtSource.readyState == 2))
             .then((text) => {
-                fetch("rest/events/subscribe?id=" + clientUUID)
+                fetch("rest/events/subscribe?id=" + clientUUID, { method: "GET", headers: { 'X-API-Key': passwordHash } })
                     .then((response) => {
                         if (!response.ok || response.status !== 200) {
                             throw new Error(`HTTP error: ${response.status}`);

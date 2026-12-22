@@ -134,7 +134,7 @@ function openTab(evt, tabName) {
         // Refresh status from the server
         loaderElem.style.visibility = "visible";
         document.getElementById("statusjson").innerText = "";
-        fetch("status.json")
+        fetch("status.json", { method: "GET", headers: { 'X-API-Key': passwordHash } })
             .then((response) => {
                 if (!response.ok || response.status !== 200) {
                     throw new Error(`Error requesting status.json, RC: ${response.status}`);
@@ -161,7 +161,7 @@ async function loadLogs() {
     loaderElem.style.visibility = "visible";
     try {
         // Status supplies the username and whether authentication is required.
-        const response = await fetch("status.json");
+        const response = await fetch("status.json", { method: "GET", headers: { 'X-API-Key': passwordHash } });
         if (!response.ok || response.status !== 200) {
             throw new Error(`Error requesting status.json, RC: ${response.status}`);
         }
@@ -266,7 +266,7 @@ async function loadLogPages(generation) {
                 }
             }),
 
-        fetch("status.json")
+        fetch("status.json", { method: "GET", headers: { 'X-API-Key': passwordHash } })
             .then((response) => {
                 if (!response.ok || response.status !== 200) {
                     throw new Error(`Error requesting status.json, RC: ${response.status}`);
