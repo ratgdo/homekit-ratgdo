@@ -435,6 +435,11 @@ String *ratgdoAuthenticate(HTTPAuthMethod mode, String enteredUsernameOrReq, Str
     // ESP_LOGI(TAG, "User: %s", enteredUsernameOrReq);       // Username
     // ESP_LOGI(TAG, "Param 0: %s", extraParams[0].c_str());  // Realm
     // ESP_LOGI(TAG, "Param 1: %s", extraParams[1].c_str());  // URI
+    if (mode != BASIC_AUTH && mode != DIGEST_AUTH)
+    {
+        // WebServer accepts OTHER_AUTH if we return a value, without checking a password
+        return nullptr;
+    }
     String *pw = new String(read_door_str(nvram_ratgdo_pw, "password").c_str());
     return pw;
 }
