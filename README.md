@@ -34,6 +34,15 @@ For full history please see [CHANGELOG.md](https://github.com/ratgdo/homekit-rat
 - When creating automations in Apple Home the garage door may show only lock/unlock and not open/close as triggers. This is a bug in Apple Home. Workaround is to use the Eve App to create the automation, it will show both options.
 * ESP8266 (original ratgdo) only... possible crash when a storm of HomeKit messages arrives... which may be triggered on a upgrade of Apple iOS/tvOS/etc. versions. System recovers.
 
+## Security Considerations
+
+In addition to securely connecting to HomeKit / Apple Home, ratgdo provides its own web interface, broadcasts information using mDNS/Bonjour and provides a basic API to obtain garage door information, some of which may be considered sensitive.  By default none of this is encrypted or protected by password.
+
+> [!IMPORTANT]
+> For this reason, ratgdo should never be provisioned on a insecure WiFi network, or on a network reachable from outside your local network, or a guest network.
+
+Optional user settings are provided to, for example, require a password to command, change settings or view door information.  See the [Authentication](#authentication) and [Require Password](#require-password) sections below.
+
 ## How do I install it?
 
 Connect your ratgdo to a computer with a USB cable and use the [online browser-based flash tool](https://ratgdo.github.io/homekit-ratgdo/flash.html) to install the firmware.
@@ -136,7 +145,7 @@ By default authentication is not required for any action on this web page. Howev
 #### Default Username/Password: `admin`/`password`
 
 > [!NOTE]
-> The device uses _Digest Authentication_ supported in all web browsers, this is not cryptographically secure but is sufficient to protect against unauthorized or inadvertent access. Note that web browsers remember the username and password for a period of time so you will not be prompted to authenticate for every access.
+> The ratgdo accepts either a _X-API-Key_ http header or _Digest Authentication_. this is not cryptographically secure but is sufficient for basic protection against unauthorized or inadvertent access. Note that with digest authentication web browsers remember the username and password for a period of time so you will not be prompted to authenticate for every access.  However the default ratgdo web pages now use X-API-Key header for authentication which is not cached by browsers.
 
 You can change the user name and password by clicking into the settings page:
 
@@ -156,7 +165,23 @@ This updates the name reported to HomeKit and for mDNS device discovery. The def
 
 ### Require Password
 
-If selected then all the action buttons _except reboot_, and access to the settings page, will require authentication. Default is not required.
+If selected then all the action buttons _except reboot_, and access to the settings page, will require authentication. Default userid is _admin_ and password is _password_.
+
+Requiring a password does not prevent potentially sensitive information from being reported, unencrypted, over the network.  The main homepage includes some of this information.  Sensitive information currently includes:
+
+- Door status (e.g. whether open or closed)
+- Remotes status (whether locked or unlocked)
+- Time that door was last opened or closed
+- Hardware MAC address of ratgdo
+- BSSID of WiFi access point ratgdo is connected to
+- Vehicle status (whether parked or away)
+- Vehicle distance value (used to determine vehicle status)
+- Door position reported by ratgdo encoder
+
+If you select _Protect sensitive status values_ then ratgdo will not send these values to a client unless that client is authenticated with a userid and password.  In addition these values will not be published over mDNS/Bonjour.
+
+> [!NOTE]
+> If you see the words _Auth required_ next to a field on the web page then you can authenticate by clicking on the settings icon.
 
 ### LED activity
 
@@ -408,7 +433,7 @@ It is possible to query status, monitor and reboot/reset the ratgdo device from 
 
 ### Retrieve ratgdo status
 
-```
+```sh
 curl -s http://<ip-address>/status.json
 ```
 
@@ -416,7 +441,7 @@ Status is returned as JSON formatted text.
 
 ### Set a ratgdo setting value
 
-```
+```sh
 curl -u admin:password \
    -X POST http://<ip-address>/setgdo \
    -H "Content-Type: application/x-www-form-urlencoded" \
@@ -427,7 +452,7 @@ Set one of more values for ratgdo settings. Note that some settings require a re
 
 ### Reboot ratgdo device
 
-```
+```sh
 curl -s -X POST http://<ip-address>/reboot
 ```
 
@@ -435,7 +460,7 @@ Allow 30 seconds for the device to reboot before attempting to reconnect.
 
 ### Reset ratgdo device
 
-```
+```sh
 curl -u admin:password -s -X POST http://<ip-address>/reset
 ```
 
@@ -443,7 +468,7 @@ Resets and reboots the device. This will delete HomeKit pairing.
 
 ### Show last crash log
 
-```
+```sh
 curl -u admin -s http://<ip-address>/crashlog
 ```
 
@@ -454,7 +479,7 @@ Returns details of the last crash including stack trace and the message log lead
 
 ### Clear crash log
 
-```
+```sh
 curl -s http://<ip-address>/clearcrashlog
 ```
 
@@ -462,7 +487,7 @@ Erase contents of the crash log.
 
 ### Show message log
 
-```
+```sh
 curl -u admin:password -s http://<ip-address>/showlog
 ```
 
@@ -470,7 +495,7 @@ Returns recent history of message logs.
 
 ### Show last reboot log
 
-```
+```sh
 curl -u admin:password -s http://<ip-address>/showrebootlog
 ```
 
@@ -483,7 +508,7 @@ Returns log of messages that immediately preceded the last clean reboot (e.g. no
 
 The following script is available in this repository as `viewlog.sh`
 
-```
+```sh
 #!/usr/bin/env sh
 UUID=$(uuidgen)
 URL=$(curl -u admin:password -s "http://${1}/rest/events/subscribe?id=${UUID}&log=1&heartbeat=0")
@@ -502,7 +527,7 @@ Use Ctrl-C keystroke to terminate and return to command line prompt. You will ne
 > [!WARNING]
 > This should be used with extreme caution, updating from USB serial or web browser is strongly preferred. Before using this script you should check that embedded commands like `md5` or `md5sum` and `stat` work correctly on your system. Monitoring the message log (see above) is recommended and no other browser should be connected to the ratgdo device.
 
-```
+```sh
 <path>/upload_firmware.sh <ip-address> <firmware_file.bin>
 ```
 
