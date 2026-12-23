@@ -11,6 +11,9 @@ All notable changes to `homekit-ratgdo` will be documented in this file. This pr
 
 ### What's Changed
 
+* Security: Add user option to remove potentially sensitive data from mDNS and status JSON broadcasts. See README. https://github.com/ratgdo/homekit-ratgdo32/issues/264
+* Bugfix: On ratgdo32 use 64-bit math to convert from milliseconds to Hrs:Mins:Secs to prevent rollover at ~50 days uptime.
+* Other: Change internal data structure from unordered_map to array so can be declared as constexpr and not use any runtime heap memory
 * Other: ratgdo32 only: reduce log buffer to 12KB (from 16KB), reduce HomeSpan stack to 12KB (from 16KB) and monitor stack usage for main loop and HomeSpan.
 
 ### Known Issues
