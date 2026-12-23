@@ -507,7 +507,7 @@ void web_loop()
     // manage frequency of mDNS updates
     if (mdnsUpdatePending)
     {
-        if (upTime - lastMDNSupdate > MDNS_UPDATE_INTERVAL)
+        if (upTime - lastMDNSupdate > MDNS_UPDATE_INTERVAL || authChanged)
         {
             // This function also resets mdnsUpdatePending and lastMDNSupdate.
             add_dynamic_mdns();
@@ -1199,14 +1199,51 @@ void add_dynamic_mdns()
         if (previous != lastValues.end() && previous->second == value)
             return;
         ESP_LOGV(TAG, "Updating mDNS TXT record %s=%s", key, value);
+        // Underscore optional for ESP32, must be ommitted for ESP8266
         MDNS.addServiceTxt("ratgdo", "tcp", key, value);
         lastValues[key] = value;
     };
+    const auto removeTxt = [](const char *key)
+    {
+#ifdef ESP8266
+        // No leading underscores for ESP8266 mDNS service names
+        MDNS.removeServiceTxt("esp8266", "ratgdo", "tcp", key);
+#else
+        // underscore required for ESP32 mDNS service names when using underlying library API directly
+        mdns_service_txt_item_remove("_ratgdo", "_tcp", key);
+#endif
+    };
+    static bool lastProtectSensitive = false;
 
     _millis_t upTime = _millis();
     addTxt("upTime", std::to_string(upTime).c_str());
     addTxt("paired", homekit_is_paired() ? "true" : "false");
     addTxt(cfg_protectSensitive, protectSensitive ? "true" : "false");
+    if (lastProtectSensitive != protectSensitive)
+    {
+        lastProtectSensitive = protectSensitive;
+        if (protectSensitive)
+        {
+            ESP_LOGD(TAG, "Removing sensitive mDNS TXT records");
+            removeTxt("garageDoorState");
+            removeTxt("garageLockState");
+            removeTxt(cfg_doorUpdateAt);
+            removeTxt(cfg_doorOpenAt);
+            removeTxt(cfg_doorCloseAt);
+#ifdef RATGDO32_DISCO
+            removeTxt("vehicleStatus");
+            removeTxt("vehicleDist");
+#endif
+#ifdef RATGDO_ENCODER
+            removeTxt("encSteps");
+            removeTxt("encDoorPosition");
+#endif
+        }
+        else
+        {
+            ESP_LOGD(TAG, "Restoring sensitive mDNS TXT records");
+        }
+    }
     if (!protectSensitive)
     {
         addTxt("garageDoorState", DOOR_STATE(garage_door.current_state));
