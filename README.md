@@ -170,13 +170,22 @@ If selected then all the action buttons _except reboot_, and access to the setti
 Requiring a password does not prevent potentially sensitive information from being reported, unencrypted, over the network.  The main homepage includes some of this information.  Sensitive information currently includes:
 
 - Door status (e.g. whether open or closed)
+- Door obstruction status
+- Motion sensor state
+- Door time-to-close countdown timer
+- Built-in auto close time remaining
+- Built-in auto close hold state
+- Light state (on or off)
+- Door openings count
 - Remotes status (whether locked or unlocked)
 - Time that door was last opened or closed
 - Hardware MAC address of ratgdo
 - BSSID of WiFi access point ratgdo is connected to
 - Vehicle status (whether parked or away)
 - Vehicle distance value (used to determine vehicle status)
+- Vehicle park assist laser state
 - Door position reported by ratgdo encoder
+- Door opened manually as reported by ratgdo encoder
 
 If you select _Protect sensitive status values_ then ratgdo will not send these values to a client unless that client is authenticated with a userid and password.  In addition these values will not be published over mDNS/Bonjour.
 
