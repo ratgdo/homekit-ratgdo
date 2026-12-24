@@ -147,7 +147,9 @@ WebServer server(80);
 // Local copy of door status
 GarageDoor last_reported_garage_door;
 bool last_reported_paired = false;
+#ifdef RATGDO32_DISCO
 bool last_reported_assist_laser = false;
+#endif
 _millis_t lastDoorUpdateAt;
 _millis_t lastDoorOpenAt;
 _millis_t lastDoorCloseAt;
@@ -586,7 +588,18 @@ void web_loop()
         // Reseting these to UNKNOWN forces them to be reported again... down below
         last_reported_garage_door.current_state = static_cast<decltype(last_reported_garage_door.current_state)>(0xff);
         last_reported_garage_door.current_lock = static_cast<decltype(last_reported_garage_door.current_lock)>(0xff);
+        last_reported_garage_door.light = !garage_door.light;
+        last_reported_garage_door.motion = !garage_door.motion;
+        last_reported_garage_door.obstructed = !garage_door.obstructed;
+#ifdef RATGDO32_DISCO
+        last_reported_assist_laser = !laser.state();
+#endif
+        last_reported_garage_door.ttcActive = UINT32_MAX;
+        last_reported_garage_door.openingsCount = UINT32_MAX;
+        last_reported_garage_door.builtInTTCremaining = UINT32_MAX;
+        last_reported_garage_door.builtInTTChold = !garage_door.builtInTTChold;
 #ifdef RATGDO_ENCODER
+        last_reported_garage_door.manuallyOperated = !garage_door.manuallyOperated;
         last_reported_garage_door.encoder_door_position = static_cast<decltype(last_reported_garage_door.encoder_door_position)>(0xff);
 #endif
     }
@@ -599,29 +612,38 @@ void web_loop()
             vehicleStatusChange = false;
             JSON_ADD_STR(status_vehicleStatus, includeSensitive ? vehicleStatus : authRequired);
         }
-        JSON_ADD_BOOL_C(status_assistLaser, laser.state(), last_reported_assist_laser);
+        if (includeSensitive)
+        {
+            JSON_ADD_BOOL_C(status_assistLaser, laser.state(), last_reported_assist_laser);
+        }
     }
 #endif
     // Conditional macros, only add if value has changed
     JSON_ADD_BOOL_C(status_paired, homekit_is_paired(), last_reported_paired);
     JSON_ADD_STR_C(status_garageDoorState, includeSensitive ? DOOR_STATE(garage_door.current_state) : authRequired, garage_door.current_state, last_reported_garage_door.current_state);
     JSON_ADD_STR_C(status_garageLockState, includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired, garage_door.current_lock, last_reported_garage_door.current_lock);
-    JSON_ADD_BOOL_C(status_garageLightOn, garage_door.light, last_reported_garage_door.light);
-    JSON_ADD_BOOL_C(status_garageMotion, garage_door.motion, last_reported_garage_door.motion);
+    if (includeSensitive)
+    {
+        JSON_ADD_BOOL_C(status_garageLightOn, garage_door.light, last_reported_garage_door.light);
+        JSON_ADD_BOOL_C(status_garageMotion, garage_door.motion, last_reported_garage_door.motion);
+        JSON_ADD_BOOL_C(status_garageObstructed, garage_door.obstructed, last_reported_garage_door.obstructed);
+    }
     JSON_ADD_BOOL_C(status_pinBasedObst, garage_door.pinModeObstructionSensor, last_reported_garage_door.pinModeObstructionSensor);
-    JSON_ADD_BOOL_C(status_garageObstructed, garage_door.obstructed, last_reported_garage_door.obstructed);
     JSON_ADD_BOOL_C(status_garageSec1Emulated, garage_door.wallPanelEmulated, last_reported_garage_door.wallPanelEmulated);
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
         JSON_ADD_INT_C(status_batteryState, garage_door.batteryState, last_reported_garage_door.batteryState);
-        JSON_ADD_INT_C(status_openingsCount, garage_door.openingsCount, last_reported_garage_door.openingsCount);
+        JSON_ADD_INT_C(status_openingsCount, includeSensitive ? garage_door.openingsCount : 0, last_reported_garage_door.openingsCount);
         JSON_ADD_INT_C(cfg_builtInTTC, garage_door.builtInTTC, last_reported_garage_door.builtInTTC);
-        JSON_ADD_INT_C(status_builtInTTCremaining, garage_door.builtInTTCremaining, last_reported_garage_door.builtInTTCremaining);
-        JSON_ADD_BOOL_C(status_builtInTTChold, garage_door.builtInTTChold, last_reported_garage_door.builtInTTChold);
+        JSON_ADD_INT_C(status_builtInTTCremaining, includeSensitive ? garage_door.builtInTTCremaining : 0, last_reported_garage_door.builtInTTCremaining);
+        if (includeSensitive)
+        {
+            JSON_ADD_BOOL_C(status_builtInTTChold, garage_door.builtInTTChold, last_reported_garage_door.builtInTTChold);
+        }
     }
     JSON_ADD_INT_C(status_openDuration, garage_door.openDuration, last_reported_garage_door.openDuration);
     JSON_ADD_INT_C(status_closeDuration, garage_door.closeDuration, last_reported_garage_door.closeDuration);
-    JSON_ADD_INT_C(status_ttcActive, is_ttc_active(), last_reported_garage_door.ttcActive);
+    JSON_ADD_INT_C(status_ttcActive, includeSensitive ? is_ttc_active() : 0, last_reported_garage_door.ttcActive);
     if (new_ipv4_address)
     {
         JSON_ADD_STR(cfg_localIP, userConfig->getLocalIP());
@@ -631,7 +653,10 @@ void web_loop()
         new_ipv4_address = false;
     }
 #ifdef RATGDO_ENCODER
-    JSON_ADD_BOOL_C(status_manuallyOperated, garage_door.manuallyOperated, last_reported_garage_door.manuallyOperated);
+    if (includeSensitive)
+    {
+        JSON_ADD_BOOL_C(status_manuallyOperated, garage_door.manuallyOperated, last_reported_garage_door.manuallyOperated);
+    }
     if (encoder_enabled)
     {
         JSON_ADD_INT_C(status_encDoorPosition, includeSensitive ? garage_door.encoder_door_position : 0xFF, last_reported_garage_door.encoder_door_position);
@@ -1027,9 +1052,9 @@ void build_status_json(char *json)
     JSON_ADD_BOOL(status_garageSec1Emulated, garage_door.wallPanelEmulated);
     JSON_ADD_STR(status_garageDoorState, includeSensitive ? (garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255)) : authRequired);
     JSON_ADD_STR(status_garageLockState, includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired);
-    JSON_ADD_BOOL(status_garageLightOn, garage_door.light);
-    JSON_ADD_BOOL(status_garageMotion, garage_door.motion);
-    JSON_ADD_BOOL(status_garageObstructed, garage_door.obstructed);
+    JSON_ADD_BOOL(status_garageLightOn, includeSensitive ? garage_door.light : false);
+    JSON_ADD_BOOL(status_garageMotion, includeSensitive ? garage_door.motion : false);
+    JSON_ADD_BOOL(status_garageObstructed, includeSensitive ? garage_door.obstructed : false);
     JSON_ADD_BOOL(status_pinBasedObst, garage_door.pinModeObstructionSensor);
     JSON_ADD_BOOL(cfg_passwordRequired, userConfig->getPasswordRequired());
     JSON_ADD_BOOL(cfg_protectSensitive, protectSensitive);
@@ -1075,7 +1100,7 @@ void build_status_json(char *json)
         JSON_ADD_BOOL(cfg_wpDisconnectOnTx, userConfig->getWpDisconnectOnTx());
     }
 #ifdef RATGDO_ENCODER
-    JSON_ADD_BOOL(status_manuallyOperated, garage_door.manuallyOperated);
+    JSON_ADD_BOOL(status_manuallyOperated, includeSensitive ? garage_door.manuallyOperated : false);
     JSON_ADD_BOOL(cfg_encoderEnabled, encoder_enabled);
     JSON_ADD_BOOL(cfg_encoderReversed, userConfig->getEncoderReversed());
     if (encoder_enabled)
@@ -1088,10 +1113,13 @@ void build_status_json(char *json)
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
         JSON_ADD_INT(status_batteryState, garage_door.batteryState);
-        JSON_ADD_INT(status_openingsCount, garage_door.openingsCount);
+        JSON_ADD_INT(status_openingsCount, includeSensitive ? garage_door.openingsCount : 0);
         JSON_ADD_INT(cfg_builtInTTC, userConfig->getBuiltInTTC());
-        JSON_ADD_INT(status_builtInTTCremaining, garage_door.builtInTTCremaining);
-        JSON_ADD_BOOL(status_builtInTTChold, garage_door.builtInTTChold);
+        JSON_ADD_INT(status_builtInTTCremaining, includeSensitive ? garage_door.builtInTTCremaining : 0);
+        if (includeSensitive)
+        {
+            JSON_ADD_BOOL(status_builtInTTChold, garage_door.builtInTTChold);
+        }
         JSON_ADD_BOOL(cfg_useToggle, userConfig->getUseToggle());
 #ifndef USE_GDOLIB
         JSON_ADD_STR(status_gdoFirmware, gdoFirmwareVersion);
@@ -1138,7 +1166,10 @@ void build_status_json(char *json)
         JSON_ADD_STR(status_vehicleStatus, includeSensitive ? vehicleStatus : authRequired);
         JSON_ADD_INT(status_vehicleDist, includeSensitive ? (uint32_t)vehicleDistance : 0);
         last_reported_assist_laser = laser.state();
-        JSON_ADD_BOOL(status_assistLaser, last_reported_assist_laser);
+        if (includeSensitive)
+        {
+            JSON_ADD_BOOL(status_assistLaser, last_reported_assist_laser);
+        }
     }
     JSON_ADD_BOOL(cfg_vehicleHomeKit, userConfig->getVehicleHomeKit());
     JSON_ADD_BOOL(cfg_vehicleOccupancyHomeKit, userConfig->getVehicleOccupancyHomeKit());
@@ -1160,7 +1191,7 @@ void build_status_json(char *json)
 #endif
     JSON_ADD_INT(status_webRequests, request_count);
     JSON_ADD_INT(status_webMaxResponseTime, max_response_time);
-    JSON_ADD_INT(status_ttcActive, is_ttc_active());
+    JSON_ADD_INT(status_ttcActive, includeSensitive ? is_ttc_active() : 0);
     JSON_END();
 }
 
@@ -1228,6 +1259,10 @@ void add_dynamic_mdns()
             ESP_LOGD(TAG, "Removing sensitive mDNS TXT records");
             removeTxt(status_garageDoorState);
             removeTxt(status_garageLockState);
+            removeTxt(status_garageLightOn);
+            removeTxt(status_garageMotion);
+            removeTxt(status_garageObstructed);
+            removeTxt(status_openingsCount);
             removeTxt(cfg_doorUpdateAt);
             removeTxt(cfg_doorOpenAt);
             removeTxt(cfg_doorCloseAt);
@@ -1238,6 +1273,7 @@ void add_dynamic_mdns()
 #ifdef RATGDO_ENCODER
             removeTxt(status_encSteps);
             removeTxt(status_encDoorPosition);
+            removeTxt(status_manuallyOperated);
 #endif
         }
         else
@@ -1253,6 +1289,13 @@ void add_dynamic_mdns()
         addTxt(cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
         addTxt(cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
         addTxt(cfg_doorCloseAt, std::to_string(upTime - lastDoorCloseAt).c_str());
+        addTxt(status_garageLightOn, garage_door.light ? "true" : "false");
+        addTxt(status_garageMotion, garage_door.motion ? "true" : "false");
+        addTxt(status_garageObstructed, garage_door.obstructed ? "true" : "false");
+        if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
+        {
+            addTxt(status_openingsCount, std::to_string(garage_door.openingsCount).c_str());
+        }
 #ifdef RATGDO32_DISCO
         if (garage_door.has_distance_sensor)
         {
@@ -1261,13 +1304,10 @@ void add_dynamic_mdns()
         }
 #endif
     }
-    addTxt(status_garageLightOn, garage_door.light ? "true" : "false");
-    addTxt(status_garageMotion, garage_door.motion ? "true" : "false");
-    addTxt(status_garageObstructed, garage_door.obstructed ? "true" : "false");
+
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
         addTxt(status_batteryState, std::to_string(garage_door.batteryState).c_str());
-        addTxt(status_openingsCount, std::to_string(garage_door.openingsCount).c_str());
         addTxt(cfg_builtInTTC, std::to_string(userConfig->getBuiltInTTC()).c_str());
 #ifndef USE_GDOLIB
         addTxt(status_gdoFirmware, (const char *)gdoFirmwareVersion);
@@ -1286,9 +1326,9 @@ void add_dynamic_mdns()
 #ifdef RATGDO_ENCODER
     if (encoder_enabled)
     {
-        addTxt(status_manuallyOperated, garage_door.manuallyOperated ? "true" : "false");
         if (!protectSensitive)
         {
+            addTxt(status_manuallyOperated, garage_door.manuallyOperated ? "true" : "false");
             addTxt(status_encSteps, std::to_string(encoder_last_step()).c_str());
             addTxt(status_encDoorPosition, std::to_string(garage_door.encoder_door_position).c_str());
         }
