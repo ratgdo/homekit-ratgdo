@@ -1212,6 +1212,7 @@ void add_dynamic_mdns()
         // underscore required for ESP32 mDNS service names when using underlying library API directly
         mdns_service_txt_item_remove("_ratgdo", "_tcp", key);
 #endif
+        lastValues.erase(key);
     };
     static bool lastProtectSensitive = false;
 
