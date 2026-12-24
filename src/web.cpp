@@ -575,8 +575,8 @@ void web_loop()
     if (authChanged)
     {
         // Authentication state changed (from on to off or vice versa). Update the sensitive information for the client.
-        JSON_ADD_STR("macAddress", includeSensitive ? WiFi.macAddress().c_str() : authRequired);
-        JSON_ADD_STR("wifiBSSID", includeSensitive ? WiFi.BSSIDstr().c_str() : authRequired);
+        JSON_ADD_STR(status_macAddress, includeSensitive ? WiFi.macAddress().c_str() : authRequired);
+        JSON_ADD_STR(status_wifiBSSID, includeSensitive ? WiFi.BSSIDstr().c_str() : authRequired);
         if (!doorUpdateTimesIncluded)
         {
             JSON_ADD_INT(cfg_doorUpdateAt, includeSensitive ? (upTime - lastDoorUpdateAt) : upTime);
@@ -597,31 +597,31 @@ void web_loop()
         if (vehicleStatusChange || authChanged)
         {
             vehicleStatusChange = false;
-            JSON_ADD_STR("vehicleStatus", includeSensitive ? vehicleStatus : authRequired);
+            JSON_ADD_STR(status_vehicleStatus, includeSensitive ? vehicleStatus : authRequired);
         }
-        JSON_ADD_BOOL_C("assistLaser", laser.state(), last_reported_assist_laser);
+        JSON_ADD_BOOL_C(status_assistLaser, laser.state(), last_reported_assist_laser);
     }
 #endif
     // Conditional macros, only add if value has changed
-    JSON_ADD_BOOL_C("paired", homekit_is_paired(), last_reported_paired);
-    JSON_ADD_STR_C("garageDoorState", includeSensitive ? DOOR_STATE(garage_door.current_state) : authRequired, garage_door.current_state, last_reported_garage_door.current_state);
-    JSON_ADD_STR_C("garageLockState", includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired, garage_door.current_lock, last_reported_garage_door.current_lock);
-    JSON_ADD_BOOL_C("garageLightOn", garage_door.light, last_reported_garage_door.light);
-    JSON_ADD_BOOL_C("garageMotion", garage_door.motion, last_reported_garage_door.motion);
-    JSON_ADD_BOOL_C("pinBasedObst", garage_door.pinModeObstructionSensor, last_reported_garage_door.pinModeObstructionSensor);
-    JSON_ADD_BOOL_C("garageObstructed", garage_door.obstructed, last_reported_garage_door.obstructed);
-    JSON_ADD_BOOL_C("garageSec1Emulated", garage_door.wallPanelEmulated, last_reported_garage_door.wallPanelEmulated);
+    JSON_ADD_BOOL_C(status_paired, homekit_is_paired(), last_reported_paired);
+    JSON_ADD_STR_C(status_garageDoorState, includeSensitive ? DOOR_STATE(garage_door.current_state) : authRequired, garage_door.current_state, last_reported_garage_door.current_state);
+    JSON_ADD_STR_C(status_garageLockState, includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired, garage_door.current_lock, last_reported_garage_door.current_lock);
+    JSON_ADD_BOOL_C(status_garageLightOn, garage_door.light, last_reported_garage_door.light);
+    JSON_ADD_BOOL_C(status_garageMotion, garage_door.motion, last_reported_garage_door.motion);
+    JSON_ADD_BOOL_C(status_pinBasedObst, garage_door.pinModeObstructionSensor, last_reported_garage_door.pinModeObstructionSensor);
+    JSON_ADD_BOOL_C(status_garageObstructed, garage_door.obstructed, last_reported_garage_door.obstructed);
+    JSON_ADD_BOOL_C(status_garageSec1Emulated, garage_door.wallPanelEmulated, last_reported_garage_door.wallPanelEmulated);
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
-        JSON_ADD_INT_C("batteryState", garage_door.batteryState, last_reported_garage_door.batteryState);
-        JSON_ADD_INT_C("openingsCount", garage_door.openingsCount, last_reported_garage_door.openingsCount);
+        JSON_ADD_INT_C(status_batteryState, garage_door.batteryState, last_reported_garage_door.batteryState);
+        JSON_ADD_INT_C(status_openingsCount, garage_door.openingsCount, last_reported_garage_door.openingsCount);
         JSON_ADD_INT_C(cfg_builtInTTC, garage_door.builtInTTC, last_reported_garage_door.builtInTTC);
-        JSON_ADD_INT_C("builtInTTCremaining", garage_door.builtInTTCremaining, last_reported_garage_door.builtInTTCremaining);
-        JSON_ADD_BOOL_C("builtInTTChold", garage_door.builtInTTChold, last_reported_garage_door.builtInTTChold);
+        JSON_ADD_INT_C(status_builtInTTCremaining, garage_door.builtInTTCremaining, last_reported_garage_door.builtInTTCremaining);
+        JSON_ADD_BOOL_C(status_builtInTTChold, garage_door.builtInTTChold, last_reported_garage_door.builtInTTChold);
     }
-    JSON_ADD_INT_C("openDuration", garage_door.openDuration, last_reported_garage_door.openDuration);
-    JSON_ADD_INT_C("closeDuration", garage_door.closeDuration, last_reported_garage_door.closeDuration);
-    JSON_ADD_INT_C("ttcActive", is_ttc_active(), last_reported_garage_door.ttcActive);
+    JSON_ADD_INT_C(status_openDuration, garage_door.openDuration, last_reported_garage_door.openDuration);
+    JSON_ADD_INT_C(status_closeDuration, garage_door.closeDuration, last_reported_garage_door.closeDuration);
+    JSON_ADD_INT_C(status_ttcActive, is_ttc_active(), last_reported_garage_door.ttcActive);
     if (new_ipv4_address)
     {
         JSON_ADD_STR(cfg_localIP, userConfig->getLocalIP());
@@ -631,17 +631,17 @@ void web_loop()
         new_ipv4_address = false;
     }
 #ifdef RATGDO_ENCODER
-    JSON_ADD_BOOL_C("manuallyOperated", garage_door.manuallyOperated, last_reported_garage_door.manuallyOperated);
+    JSON_ADD_BOOL_C(status_manuallyOperated, garage_door.manuallyOperated, last_reported_garage_door.manuallyOperated);
     if (encoder_enabled)
     {
-        JSON_ADD_INT_C("encDoorPosition", includeSensitive ? garage_door.encoder_door_position : 0xFF, last_reported_garage_door.encoder_door_position);
+        JSON_ADD_INT_C(status_encDoorPosition, includeSensitive ? garage_door.encoder_door_position : 0xFF, last_reported_garage_door.encoder_door_position);
     }
 #endif
 
 #ifndef ESP8266
     if (new_ipv6_address)
     {
-        JSON_ADD_STR("ipv6Addresses", ipv6_addresses);
+        JSON_ADD_STR(status_ipv6Addresses, ipv6_addresses);
         new_ipv6_address = false;
     }
 #endif
@@ -649,7 +649,7 @@ void web_loop()
     if (strlen(json) > 2)
     {
         // Have we added anything to the JSON string?
-        JSON_ADD_INT("upTime", upTime);
+        JSON_ADD_INT(status_upTime, upTime);
         JSON_END();
         if (strlen(json) > STATUS_JSON_BUFFER_SIZE * 8 / 10)
         {
@@ -996,50 +996,50 @@ void build_status_json(char *json)
     _millis_t upTime = _millis();
 
     JSON_START(json);
-    JSON_ADD_STR("gitRepo", gitRepo);
-    JSON_ADD_INT("upTime", upTime);
-    JSON_ADD_STR("manufacturer", MANUF_NAME);
+    JSON_ADD_STR(status_gitRepo, gitRepo);
+    JSON_ADD_INT(status_upTime, upTime);
+    JSON_ADD_STR(status_manufacturer, MANUF_NAME);
 #ifdef RATGDO32_DISCO
-    JSON_ADD_STR("model", garage_door.has_distance_sensor ? MODEL_NAME_DISCO : MODEL_NAME);
+    JSON_ADD_STR(status_model, garage_door.has_distance_sensor ? MODEL_NAME_DISCO : MODEL_NAME);
 #else
-    JSON_ADD_STR("model", MODEL_NAME);
+    JSON_ADD_STR(status_model, MODEL_NAME);
 #endif
     JSON_ADD_STR(cfg_deviceName, userConfig->getDeviceName());
-    JSON_ADD_STR("userName", userConfig->getwwwUsername());
-    JSON_ADD_BOOL("paired", homekit_is_paired());
-    JSON_ADD_STR("firmwareVersion", std::string(AUTO_VERSION).c_str());
+    JSON_ADD_STR(status_userName, userConfig->getwwwUsername());
+    JSON_ADD_BOOL(status_paired, homekit_is_paired());
+    JSON_ADD_STR(status_firmwareVersion, std::string(AUTO_VERSION).c_str());
     JSON_ADD_STR(cfg_localIP, userConfig->getLocalIP());
     JSON_ADD_STR(cfg_subnetMask, userConfig->getSubnetMask());
     JSON_ADD_STR(cfg_gatewayIP, userConfig->getGatewayIP());
     JSON_ADD_STR(cfg_nameserverIP, userConfig->getNameserverIP());
     new_ipv4_address = false;
-    JSON_ADD_STR("macAddress", includeSensitive ? WiFi.macAddress().c_str() : authRequired);
-    JSON_ADD_STR("wifiSSID", WiFi.SSID().c_str());
-    JSON_ADD_STR("wifiRSSI", (std::to_string(WiFi.RSSI()) + " dBm, Channel " + std::to_string(WiFi.channel())).c_str());
-    JSON_ADD_STR("wifiBSSID", includeSensitive ? WiFi.BSSIDstr().c_str() : authRequired);
+    JSON_ADD_STR(status_macAddress, includeSensitive ? WiFi.macAddress().c_str() : authRequired);
+    JSON_ADD_STR(status_wifiSSID, WiFi.SSID().c_str());
+    JSON_ADD_STR(status_wifiRSSI, (std::to_string(WiFi.RSSI()) + " dBm, Channel " + std::to_string(WiFi.channel())).c_str());
+    JSON_ADD_STR(status_wifiBSSID, includeSensitive ? WiFi.BSSIDstr().c_str() : authRequired);
 #ifdef ESP8266
-    JSON_ADD_BOOL("lockedAP", wifiConf.bssid_set);
+    JSON_ADD_BOOL(status_lockedAP, wifiConf.bssid_set);
 #else
-    JSON_ADD_BOOL("lockedAP", false);
+    JSON_ADD_BOOL(status_lockedAP, false);
 #endif
-    JSON_ADD_INT("wifiPower", userConfig->getWifiPower());
+    JSON_ADD_INT(cfg_wifiPower, userConfig->getWifiPower());
     JSON_ADD_INT(cfg_GDOSecurityType, (uint32_t)userConfig->getGDOSecurityType());
-    JSON_ADD_BOOL("garageSec1Emulated", garage_door.wallPanelEmulated);
-    JSON_ADD_STR("garageDoorState", includeSensitive ? (garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255)) : authRequired);
-    JSON_ADD_STR("garageLockState", includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired);
-    JSON_ADD_BOOL("garageLightOn", garage_door.light);
-    JSON_ADD_BOOL("garageMotion", garage_door.motion);
-    JSON_ADD_BOOL("garageObstructed", garage_door.obstructed);
-    JSON_ADD_BOOL("pinBasedObst", garage_door.pinModeObstructionSensor);
+    JSON_ADD_BOOL(status_garageSec1Emulated, garage_door.wallPanelEmulated);
+    JSON_ADD_STR(status_garageDoorState, includeSensitive ? (garage_door.active ? DOOR_STATE(garage_door.current_state) : DOOR_STATE(255)) : authRequired);
+    JSON_ADD_STR(status_garageLockState, includeSensitive ? REMOTES_STATE(garage_door.current_lock) : authRequired);
+    JSON_ADD_BOOL(status_garageLightOn, garage_door.light);
+    JSON_ADD_BOOL(status_garageMotion, garage_door.motion);
+    JSON_ADD_BOOL(status_garageObstructed, garage_door.obstructed);
+    JSON_ADD_BOOL(status_pinBasedObst, garage_door.pinModeObstructionSensor);
     JSON_ADD_BOOL(cfg_passwordRequired, userConfig->getPasswordRequired());
     JSON_ADD_BOOL(cfg_protectSensitive, protectSensitive);
     JSON_ADD_INT(cfg_rebootSeconds, (uint32_t)userConfig->getRebootSeconds());
-    JSON_ADD_INT("freeHeap", free_heap);
-    JSON_ADD_INT("minHeap", min_heap);
+    JSON_ADD_INT(status_freeHeap, free_heap);
+    JSON_ADD_INT(status_minHeap, min_heap);
 #ifndef ESP8266
-    JSON_ADD_INT("maxAllocHeap", max_alloc_heap);
+    JSON_ADD_INT(status_maxAllocHeap, max_alloc_heap);
 #endif
-    JSON_ADD_INT("crashCount", abs(crashCount));
+    JSON_ADD_INT(status_crashCount, abs(crashCount));
     JSON_ADD_BOOL(cfg_staticIP, userConfig->getStaticIP());
     JSON_ADD_BOOL(cfg_syslogEn, userConfig->getSyslogEn());
     JSON_ADD_STR(cfg_syslogIP, userConfig->getSyslogIP());
@@ -1056,12 +1056,12 @@ void build_status_json(char *json)
     JSON_ADD_INT(cfg_doorOpenAt, includeSensitive ? (upTime - lastDoorOpenAt) : upTime);
     JSON_ADD_INT(cfg_doorCloseAt, includeSensitive ? (upTime - lastDoorCloseAt) : upTime);
     JSON_ADD_BOOL(cfg_reverseOnStop, userConfig->getReverseOnStop());
-    JSON_ADD_BOOL("enableNTP", enableNTP);
+    JSON_ADD_BOOL(cfg_enableNTP, enableNTP);
     if (enableNTP)
     {
         if (clockSet)
         {
-            JSON_ADD_INT("serverTime", time(NULL));
+            JSON_ADD_INT(status_serverTime, time(NULL));
         }
         JSON_ADD_STR(cfg_ntpServer, userConfig->getNTPServer());
         JSON_ADD_STR(cfg_timeZone, userConfig->getTimeZone());
@@ -1075,70 +1075,70 @@ void build_status_json(char *json)
         JSON_ADD_BOOL(cfg_wpDisconnectOnTx, userConfig->getWpDisconnectOnTx());
     }
 #ifdef RATGDO_ENCODER
-    JSON_ADD_BOOL("manuallyOperated", garage_door.manuallyOperated);
+    JSON_ADD_BOOL(status_manuallyOperated, garage_door.manuallyOperated);
     JSON_ADD_BOOL(cfg_encoderEnabled, encoder_enabled);
     JSON_ADD_BOOL(cfg_encoderReversed, userConfig->getEncoderReversed());
     if (encoder_enabled)
     {
-        JSON_ADD_INT("encSteps", includeSensitive ? (int32_t)encoder_last_step() : 0);
-        JSON_ADD_INT("encDoorPosition", includeSensitive ? (int32_t)garage_door.encoder_door_position : 0xFF);
+        JSON_ADD_INT(status_encSteps, includeSensitive ? (int32_t)encoder_last_step() : 0);
+        JSON_ADD_INT(status_encDoorPosition, includeSensitive ? (int32_t)garage_door.encoder_door_position : 0xFF);
     }
 #endif
-    JSON_ADD_STR("qrPayload", qrPayload);
+    JSON_ADD_STR(status_qrPayload, qrPayload);
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
-        JSON_ADD_INT("batteryState", garage_door.batteryState);
-        JSON_ADD_INT("openingsCount", garage_door.openingsCount);
+        JSON_ADD_INT(status_batteryState, garage_door.batteryState);
+        JSON_ADD_INT(status_openingsCount, garage_door.openingsCount);
         JSON_ADD_INT(cfg_builtInTTC, userConfig->getBuiltInTTC());
-        JSON_ADD_INT("builtInTTCremaining", garage_door.builtInTTCremaining);
-        JSON_ADD_BOOL("builtInTTChold", garage_door.builtInTTChold);
+        JSON_ADD_INT(status_builtInTTCremaining, garage_door.builtInTTCremaining);
+        JSON_ADD_BOOL(status_builtInTTChold, garage_door.builtInTTChold);
         JSON_ADD_BOOL(cfg_useToggle, userConfig->getUseToggle());
 #ifndef USE_GDOLIB
-        JSON_ADD_STR("gdoFirmware", gdoFirmwareVersion);
+        JSON_ADD_STR(status_gdoFirmware, gdoFirmwareVersion);
 #endif // USE_GDOLIB
     }
     if (garage_door.openDuration)
     {
-        JSON_ADD_INT("openDuration", garage_door.openDuration);
+        JSON_ADD_INT(status_openDuration, garage_door.openDuration);
         snprintf_P(writeBuffer, sizeof(writeBuffer), PSTR("{ \"max\": %d, \"count\": %d, \"duration\": [ %d, %d, %d, %d, %d, %d ] }"),
                    openHistory.max, openHistory.count,
                    OPEN_HISTORY(1), OPEN_HISTORY(2), OPEN_HISTORY(3), OPEN_HISTORY(4), OPEN_HISTORY(5), OPEN_HISTORY(6));
-        JSON_ADD_RAW("openHistory", writeBuffer);
+        JSON_ADD_RAW(status_openHistory, writeBuffer);
     }
     if (garage_door.closeDuration)
     {
-        JSON_ADD_INT("closeDuration", garage_door.closeDuration);
+        JSON_ADD_INT(status_closeDuration, garage_door.closeDuration);
         snprintf_P(writeBuffer, sizeof(writeBuffer), PSTR("{ \"max\": %d, \"count\": %d, \"duration\": [ %d, %d, %d, %d, %d, %d ] }"),
                    closeHistory.max, closeHistory.count,
                    CLOSE_HISTORY(1), CLOSE_HISTORY(2), CLOSE_HISTORY(3), CLOSE_HISTORY(4), CLOSE_HISTORY(5), CLOSE_HISTORY(6));
-        JSON_ADD_RAW("closeHistory", writeBuffer);
+        JSON_ADD_RAW(status_closeHistory, writeBuffer);
     }
 #ifdef ESP8266
 #define accessoryID arduino_homekit_get_running_server() ? arduino_homekit_get_running_server()->accessory_id : "Inactive"
 #define clientCount arduino_homekit_get_running_server() ? arduino_homekit_get_running_server()->nfds : 0
-    JSON_ADD_STR("accessoryID", accessoryID);
-    JSON_ADD_INT("clients", clientCount);
-    JSON_ADD_BOOL("lockedAP", wifiConf.bssid_set);
-    JSON_ADD_INT("wifiPhyMode", userConfig->getWifiPhyMode());
-    JSON_ADD_INT("minStack", ESP.getFreeContStack());
+    JSON_ADD_STR(status_accessoryID, accessoryID);
+    JSON_ADD_INT(status_clients, clientCount);
+    JSON_ADD_BOOL(status_lockedAP, wifiConf.bssid_set);
+    JSON_ADD_INT(cfg_wifiPhyMode, userConfig->getWifiPhyMode());
+    JSON_ADD_INT(status_minStack, ESP.getFreeContStack());
 #else
-    JSON_ADD_INT("minStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)));
+    JSON_ADD_INT(status_minStack, static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)));
     if (homespanTask != nullptr)
     {
-        JSON_ADD_INT("minHomeSpanStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(homespanTask)));
+        JSON_ADD_INT(status_minHomeSpanStack, static_cast<uint32_t>(uxTaskGetStackHighWaterMark(homespanTask)));
     }
     JSON_ADD_INT(cfg_occupancyDuration, userConfig->getOccupancyDuration());
     JSON_ADD_BOOL(cfg_enableIPv6, userConfig->getEnableIPv6());
-    JSON_ADD_STR("ipv6Addresses", ipv6_addresses);
+    JSON_ADD_STR(status_ipv6Addresses, ipv6_addresses);
     new_ipv6_address = false;
 #ifdef RATGDO32_DISCO
-    JSON_ADD_BOOL("distanceSensor", garage_door.has_distance_sensor);
+    JSON_ADD_BOOL(status_distanceSensor, garage_door.has_distance_sensor);
     if (garage_door.has_distance_sensor)
     {
-        JSON_ADD_STR("vehicleStatus", includeSensitive ? vehicleStatus : authRequired);
-        JSON_ADD_INT("vehicleDist", includeSensitive ? (uint32_t)vehicleDistance : 0);
+        JSON_ADD_STR(status_vehicleStatus, includeSensitive ? vehicleStatus : authRequired);
+        JSON_ADD_INT(status_vehicleDist, includeSensitive ? (uint32_t)vehicleDistance : 0);
         last_reported_assist_laser = laser.state();
-        JSON_ADD_BOOL("assistLaser", last_reported_assist_laser);
+        JSON_ADD_BOOL(status_assistLaser, last_reported_assist_laser);
     }
     JSON_ADD_BOOL(cfg_vehicleHomeKit, userConfig->getVehicleHomeKit());
     JSON_ADD_BOOL(cfg_vehicleOccupancyHomeKit, userConfig->getVehicleOccupancyHomeKit());
@@ -1158,9 +1158,9 @@ void build_status_json(char *json)
     JSON_ADD_BOOL(cfg_motionHomeKit, userConfig->getMotionHomeKit());
     JSON_ADD_BOOL(cfg_stopDoorHomeKit, userConfig->getStopDoorHomeKit());
 #endif
-    JSON_ADD_INT("webRequests", request_count);
-    JSON_ADD_INT("webMaxResponseTime", max_response_time);
-    JSON_ADD_INT("ttcActive", is_ttc_active());
+    JSON_ADD_INT(status_webRequests, request_count);
+    JSON_ADD_INT(status_webMaxResponseTime, max_response_time);
+    JSON_ADD_INT(status_ttcActive, is_ttc_active());
     JSON_END();
 }
 
@@ -1217,8 +1217,8 @@ void add_dynamic_mdns()
     static bool lastProtectSensitive = false;
 
     _millis_t upTime = _millis();
-    addTxt("upTime", std::to_string(upTime).c_str());
-    addTxt("paired", homekit_is_paired() ? "true" : "false");
+    addTxt(status_upTime, std::to_string(upTime).c_str());
+    addTxt(status_paired, homekit_is_paired() ? "true" : "false");
     addTxt(cfg_protectSensitive, protectSensitive ? "true" : "false");
     if (lastProtectSensitive != protectSensitive)
     {
@@ -1226,18 +1226,18 @@ void add_dynamic_mdns()
         if (protectSensitive)
         {
             ESP_LOGD(TAG, "Removing sensitive mDNS TXT records");
-            removeTxt("garageDoorState");
-            removeTxt("garageLockState");
+            removeTxt(status_garageDoorState);
+            removeTxt(status_garageLockState);
             removeTxt(cfg_doorUpdateAt);
             removeTxt(cfg_doorOpenAt);
             removeTxt(cfg_doorCloseAt);
 #ifdef RATGDO32_DISCO
-            removeTxt("vehicleStatus");
-            removeTxt("vehicleDist");
+            removeTxt(status_vehicleStatus);
+            removeTxt(status_vehicleDist);
 #endif
 #ifdef RATGDO_ENCODER
-            removeTxt("encSteps");
-            removeTxt("encDoorPosition");
+            removeTxt(status_encSteps);
+            removeTxt(status_encDoorPosition);
 #endif
         }
         else
@@ -1247,8 +1247,8 @@ void add_dynamic_mdns()
     }
     if (!protectSensitive)
     {
-        addTxt("garageDoorState", DOOR_STATE(garage_door.current_state));
-        addTxt("garageLockState", REMOTES_STATE(garage_door.current_lock));
+        addTxt(status_garageDoorState, DOOR_STATE(garage_door.current_state));
+        addTxt(status_garageLockState, REMOTES_STATE(garage_door.current_lock));
         // We send milliseconds relative to current time... ie updated X milliseconds ago
         addTxt(cfg_doorUpdateAt, std::to_string(upTime - lastDoorUpdateAt).c_str());
         addTxt(cfg_doorOpenAt, std::to_string(upTime - lastDoorOpenAt).c_str());
@@ -1256,41 +1256,41 @@ void add_dynamic_mdns()
 #ifdef RATGDO32_DISCO
         if (garage_door.has_distance_sensor)
         {
-            addTxt("vehicleStatus", (const char *)vehicleStatus);
-            addTxt("vehicleDist", std::to_string((uint32_t)vehicleDistance).c_str());
+            addTxt(status_vehicleStatus, (const char *)vehicleStatus);
+            addTxt(status_vehicleDist, std::to_string((uint32_t)vehicleDistance).c_str());
         }
 #endif
     }
-    addTxt("garageLightOn", garage_door.light ? "true" : "false");
-    addTxt("garageMotion", garage_door.motion ? "true" : "false");
-    addTxt("garageObstructed", garage_door.obstructed ? "true" : "false");
+    addTxt(status_garageLightOn, garage_door.light ? "true" : "false");
+    addTxt(status_garageMotion, garage_door.motion ? "true" : "false");
+    addTxt(status_garageObstructed, garage_door.obstructed ? "true" : "false");
     if (doorControlType == DOOR_CONTROL_SEC_PLUS_V2)
     {
-        addTxt("batteryState", std::to_string(garage_door.batteryState).c_str());
-        addTxt("openingsCount", std::to_string(garage_door.openingsCount).c_str());
+        addTxt(status_batteryState, std::to_string(garage_door.batteryState).c_str());
+        addTxt(status_openingsCount, std::to_string(garage_door.openingsCount).c_str());
         addTxt(cfg_builtInTTC, std::to_string(userConfig->getBuiltInTTC()).c_str());
 #ifndef USE_GDOLIB
-        addTxt("gdoFirmware", (const char *)gdoFirmwareVersion);
+        addTxt(status_gdoFirmware, (const char *)gdoFirmwareVersion);
 #endif // USE_GDOLIB
     }
     addTxt(cfg_TTCseconds, std::to_string(userConfig->getTTCseconds()).c_str());
-    addTxt("openDuration", std::to_string(garage_door.openDuration).c_str());
-    addTxt("closeDuration", std::to_string(garage_door.closeDuration).c_str());
+    addTxt(status_openDuration, std::to_string(garage_door.openDuration).c_str());
+    addTxt(status_closeDuration, std::to_string(garage_door.closeDuration).c_str());
     addTxt(cfg_passwordRequired, userConfig->getPasswordRequired() ? "true" : "false");
     if (enableNTP && (bool)clockSet)
     {
-        addTxt("serverTime", std::to_string(time(NULL)).c_str());
-        addTxt("serverTimeStr", (const char *)timeString());
+        addTxt(status_serverTime, std::to_string(time(NULL)).c_str());
+        addTxt(status_serverTimeStr, (const char *)timeString());
         addTxt(cfg_timeZone, userConfig->getTimeZone());
     }
 #ifdef RATGDO_ENCODER
     if (encoder_enabled)
     {
-        addTxt("manuallyOperated", garage_door.manuallyOperated ? "true" : "false");
+        addTxt(status_manuallyOperated, garage_door.manuallyOperated ? "true" : "false");
         if (!protectSensitive)
         {
-            addTxt("encSteps", std::to_string(encoder_last_step()).c_str());
-            addTxt("encDoorPosition", std::to_string(garage_door.encoder_door_position).c_str());
+            addTxt(status_encSteps, std::to_string(encoder_last_step()).c_str());
+            addTxt(status_encDoorPosition, std::to_string(garage_door.encoder_door_position).c_str());
         }
     }
 #endif
@@ -1678,38 +1678,38 @@ void SSEheartbeat(SSESubscription *s)
         bool includeSensitive = !protectSensitive || isAuthenticated();
 
         JSON_START(json);
-        JSON_ADD_INT("upTime", _millis());
-        JSON_ADD_INT("freeHeap", free_heap);
-        JSON_ADD_INT("minHeap", min_heap);
+        JSON_ADD_INT(status_upTime, _millis());
+        JSON_ADD_INT(status_freeHeap, free_heap);
+        JSON_ADD_INT(status_minHeap, min_heap);
 #ifndef ESP8266
-        JSON_ADD_INT("maxAllocHeap", max_alloc_heap);
-        JSON_ADD_INT("minStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)));
+        JSON_ADD_INT(status_maxAllocHeap, max_alloc_heap);
+        JSON_ADD_INT(status_minStack, static_cast<uint32_t>(uxTaskGetStackHighWaterMark(nullptr)));
         if (homespanTask != nullptr)
         {
-            JSON_ADD_INT("minHomeSpanStack", static_cast<uint32_t>(uxTaskGetStackHighWaterMark(homespanTask)));
+            JSON_ADD_INT(status_minHomeSpanStack, static_cast<uint32_t>(uxTaskGetStackHighWaterMark(homespanTask)));
         }
 #else
-        JSON_ADD_INT("minStack", ESP.getFreeContStack());
+        JSON_ADD_INT(status_minStack, ESP.getFreeContStack());
 #endif
 #ifdef RATGDO32_DISCO
         static int32_t lastVehicleDistance = 0;
         if (garage_door.has_distance_sensor && (lastVehicleDistance != vehicleDistance))
         {
             lastVehicleDistance = vehicleDistance;
-            JSON_ADD_INT("vehicleDist", includeSensitive ? (uint32_t)vehicleDistance : 0);
+            JSON_ADD_INT(status_vehicleDist, includeSensitive ? (uint32_t)vehicleDistance : 0);
         }
 #endif
         if (lastRSSI != WiFi.RSSI())
         {
             lastRSSI = WiFi.RSSI();
-            JSON_ADD_STR("wifiRSSI", (std::to_string(lastRSSI) + " dBm, Channel " + std::to_string(WiFi.channel())).c_str());
+            JSON_ADD_STR(status_wifiRSSI, (std::to_string(lastRSSI) + " dBm, Channel " + std::to_string(WiFi.channel())).c_str());
         }
 #ifdef ESP8266
         static int lastClientCount = 0;
         if (arduino_homekit_get_running_server() && arduino_homekit_get_running_server()->nfds != lastClientCount)
         {
             lastClientCount = arduino_homekit_get_running_server()->nfds;
-            JSON_ADD_INT("clients", lastClientCount);
+            JSON_ADD_INT(status_clients, lastClientCount);
         }
 #endif
         JSON_END();
@@ -2211,7 +2211,7 @@ void handle_firmware_upload()
                     {
                         static char *json = status_json;
                         JSON_START(json);
-                        JSON_ADD_INT("uploadPercent", uploadPercent);
+                        JSON_ADD_INT(status_uploadPercent, uploadPercent);
                         JSON_END();
                         JSON_REMOVE_NL(json);
                         sendSSEEvent(firmwareUpdateSub->client, "uploadStatus", json);
