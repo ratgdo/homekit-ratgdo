@@ -84,6 +84,7 @@ constexpr char status_webRequests[] PROGMEM = "webRequests";
 constexpr char status_webMaxResponseTime[] PROGMEM = "webMaxResponseTime";
 constexpr char status_serverTimeStr[] PROGMEM = "serverTimeStr";
 constexpr char status_uploadPercent[] PROGMEM = "uploadPercent";
+constexpr char status_includeSensitive[] PROGMEM = "includeSensitive";
 #ifndef USE_GDOLIB
 constexpr char status_gdoFirmware[] PROGMEM = "gdoFirmware";
 #endif

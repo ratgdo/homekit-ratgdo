@@ -345,6 +345,7 @@ static bool sendSSEEvent(WiFiClient &client, const char *event, const char *data
         return true;
     if (dropIfFull && sent < 0 && errno == EWOULDBLOCK)
         return false; // nothing was written, the stream is still intact
+    ESP_LOGW(TAG, "Failed writing SSE %s event, sent %d (out of %d); errno %d; connection closed.", event, (int)sent, (int)(16 + parts[1].iov_len + parts[3].iov_len), errno);
 #else
     (void)dropIfFull; // ESP8266 writes wait until sent or timed out
     client.flush();   // make sure previous data all sent.
@@ -352,8 +353,8 @@ static bool sendSSEEvent(WiFiClient &client, const char *event, const char *data
     if (length < sizeof(writeBuffer) ? client.write(writeBuffer, length) == length
                                      : client.printf("event: %s\ndata: %s\n\n", event, data) == length)
         return true;
+    ESP_LOGW(TAG, "Failed writing SSE %s event, length %d; errno %d; connection closed.", event, (int)length, errno);
 #endif
-    ESP_LOGW(TAG, "Failed writing SSE %s event, sent %d (out of %d); errno %d; connection closed.", event, (int)sent, (int)(16 + parts[1].iov_len + parts[3].iov_len), errno);
     client.stop();
     return false;
 }
@@ -675,6 +676,7 @@ void web_loop()
     {
         // Have we added anything to the JSON string?
         JSON_ADD_INT(status_upTime, upTime);
+        JSON_ADD_BOOL(status_includeSensitive, includeSensitive);
         JSON_END();
         if (strlen(json) > STATUS_JSON_BUFFER_SIZE * 8 / 10)
         {
@@ -1058,6 +1060,7 @@ void build_status_json(char *json)
     JSON_ADD_BOOL(status_pinBasedObst, garage_door.pinModeObstructionSensor);
     JSON_ADD_BOOL(cfg_passwordRequired, userConfig->getPasswordRequired());
     JSON_ADD_BOOL(cfg_protectSensitive, protectSensitive);
+    JSON_ADD_BOOL(status_includeSensitive, includeSensitive);
     JSON_ADD_INT(cfg_rebootSeconds, (uint32_t)userConfig->getRebootSeconds());
     JSON_ADD_INT(status_freeHeap, free_heap);
     JSON_ADD_INT(status_minHeap, min_heap);
@@ -1386,7 +1389,15 @@ bool helperResetDoor(const std::string &key, const char *value, configSetting *a
 
 bool helperGarageLightOn(const std::string &key, const char *value, configSetting *action)
 {
-    set_light((atoi(value) == 1) ? true : false);
+    switch (atoi(value))
+    {
+    case 1:
+        set_light(true);
+        break;
+    default:
+        set_light(false);
+        break;
+    }
     return true;
 }
 
@@ -1403,18 +1414,35 @@ bool helperGarageDoorState(const std::string &key, const char *value, configSett
         }
         open_door_partial(openTimePercent);
     }
-    else if (atoi(value) == 1)
-        open_door();
-    else if (atoi(value) == 2)
-        stop_door();
     else
-        close_door();
+    {
+        switch (atoi(value))
+        {
+        case 2:
+            stop_door();
+            break;
+        case 1:
+            open_door();
+            break;
+        default:
+            close_door();
+            break;
+        }
+    }
     return true;
 }
 
 bool helperGarageLockState(const std::string &key, const char *value, configSetting *action)
 {
-    set_lock((atoi(value) == 1) ? 1 : 0);
+    switch (atoi(value))
+    {
+    case 1:
+        set_lock(1);
+        break;
+    default:
+        set_lock(0);
+        break;
+    }
     return true;
 }
 
@@ -1532,10 +1560,15 @@ void factoryReset()
 #ifdef RATGDO32_DISCO
 bool helperAssistLaser(const std::string &key, const char *value, configSetting *action)
 {
-    if (atoi(value) == 1)
+    switch (atoi(value))
+    {
+    case 1:
         laser.on();
-    else
+        break;
+    default:
         laser.off();
+        break;
+    }
     return true;
 }
 #endif

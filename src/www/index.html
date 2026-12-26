@@ -199,13 +199,13 @@
         </div>
         <div id="GDOcontrols" class="fullwidth button-row"
           style="padding-left: 0%; padding-right: 0%; display: flex; justify-content: space-between;">
-          <input type="button" id="lightButton" value="Light On" style="width: 23%;"
+          <input type="button" id="lightButton" value="Light" style="width: 23%;" disabled
             onclick="setGDO('garageLightOn', (event.target.value === 'Light On') ? '1' : '0');">
-          <input type="button" id="doorButton" value="Open Door" style="width: 23%;"
+          <input type="button" id="doorButton" value="Door" style="width: 23%;" disabled
             onclick="setGDO('garageDoorState', (event.target.value === 'Close Door') ? '0' : '1');">
-          <input type="button" id="lockButton" value="Lock Remotes" style="width: 23%;"
+          <input type="button" id="lockButton" value="Remotes" style="width: 23%;" disabled
             onclick="setGDO('garageLockState', (event.target.value === 'Disable Remotes') ? '1' : '0');">
-          <input type="button" id="laserButton" value="Laser On" style="display:none; width: 23%;"
+          <input type="button" id="laserButton" value="Laser" style="display:none; width: 23%;" disabled 
             onclick="setGDO('assistLaser', (event.target.value === 'Laser On') ? '1' : '0');">
         </div>
       </div>

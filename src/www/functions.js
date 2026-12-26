@@ -362,6 +362,7 @@ function setElementsFromStatus(status) {
     // However if this is called because server is notifying us of a status change, then the object contains
     // only those values that have changed. upTime value will always be included, but that is the only one.
     let date = new Date();
+    let includeSensitive = (status.includeSensitive === true);
     if (status.timeZone) {
         // Do timezone first, as some other values depend on this
         // for correct time calculation / display.
@@ -475,10 +476,22 @@ function setElementsFromStatus(status) {
                 showTTCwarning(value, serverStatus.builtInTTCremaining, serverStatus.builtInTTChold);
                 break;
             case "builtInTTCremaining":
-                showTTCwarning(serverStatus.builtInTTC, value, serverStatus.builtInTTChold);
+                if (!includeSensitive) {
+                    // the content of 'value' will be out-of-date as it will not be updated from server
+                    showTTCwarning(0, value, serverStatus.builtInTTChold);
+                }
+                else {
+                    showTTCwarning(serverStatus.builtInTTC, value, serverStatus.builtInTTChold);
+                }
                 break;
             case "builtInTTChold":
-                showTTCwarning(serverStatus.builtInTTC, serverStatus.builtInTTCremaining, value);
+                if (!includeSensitive) {
+                    // the content of 'value' will be out-of-date as it will not be updated from server
+                    showTTCwarning(0, serverStatus.builtInTTCremaining, value);
+                }
+                else {
+                    showTTCwarning(serverStatus.builtInTTC, serverStatus.builtInTTCremaining, value);
+                }
                 break;
             case "occupancyDuration":
                 let mins = value / 60;
@@ -708,8 +721,20 @@ function setElementsFromStatus(status) {
                 setMotionTriggers(value);
                 break;
             case "garageLightOn":
-                document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
-                document.getElementById("lightButton").value = (value == false) ? "Light On" : "Light Off";
+                {
+                    let button = document.getElementById("lightButton");
+                    if (!includeSensitive) {
+                        // the content of 'value' will be out-of-date as it will not be updated from server
+                        document.getElementById(key).innerHTML = 'Auth required';
+                        button.value = "Light";
+                        button.disabled = true;
+                    }
+                    else {
+                        document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
+                        button.value = (value == false) ? "Light On" : "Light Off";
+                        button.disabled = false;
+                    }
+                }
                 break;
             case "encDoorPosition":
                 if (value > 0 && value < 100) {
@@ -720,44 +745,98 @@ function setElementsFromStatus(status) {
                 }
                 break;
             case "garageDoorState":
-                document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
-                // We have to use global serverStatus rather than local status, as local one only contains values
-                // to be updated... which may not include ttcActive
-                if (serverStatus.ttcActive) {
-                    document.getElementById("doorButton").value = "Cancel Close";
-                } else {
-                    document.getElementById("doorButton").value = (value == "Closed" || value == "Closing") ? "Open Door" : "Close Door";
+                {
+                    let button = document.getElementById("doorButton");
+                    if (!includeSensitive) {
+                        // the content of 'value' will be out-of-date as it will not be updated from server
+                        document.getElementById(key).innerHTML = 'Auth required';
+                        button.value = "Door";
+                        button.disabled = true;
+                    }
+                    else {
+                        document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
+                        // We have to use global serverStatus rather than local status, as local one only contains values
+                        // to be updated... which may not include ttcActive
+                        if (serverStatus.ttcActive) {
+                            button.value = "Cancel Close";
+                        } else {
+                            button.value = (value == "Closed" || value == "Closing") ? "Open Door" : "Close Door";
+                        }
+                        button.disabled = false;
+                    }
                 }
                 break;
             case "garageLockState":
-                document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
-                document.getElementById("lockButton").value = (value == "Enabled") ? "Disable Remotes" : "Enable Remotes";
+                {
+                    let button = document.getElementById("lockButton");
+                    if (!includeSensitive) {
+                        // the content of 'value' will be out-of-date as it will not be updated from server
+                        document.getElementById(key).innerHTML = 'Auth required';
+                        button.value = "Lock";
+                        button.disabled = true;
+                        break;
+                    }
+                    else {
+                        document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
+                        button.value = (value == "Enabled") ? "Disable Remotes" : "Enable Remotes";
+                        button.disabled = false;
+                    }
+                }
                 break;
             case "garageObstructed":
             case "garageMotion":
-                document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
+                if (!includeSensitive) {
+                    // the content of 'value' will be out-of-date as it will not be updated from server
+                    document.getElementById(key).innerHTML = 'Auth required';
+                } else {
+                    document.getElementById(key).innerHTML = capitalizeFirstLetter(value);
+                }
                 break;
             case "manuallyOperated":
-                document.getElementById(key).style.display = (value == true) ? "" : "none";
+                // the content of 'value' may be out-of-date if it is not updated from server
+                document.getElementById(key).style.display = (includeSensitive && value == true) ? "" : "none";
                 break;
             case "ttcActive":
-                if (value) {
-                    document.getElementById("garageDoorState").innerHTML = "Closing";
-                    document.getElementById(key).innerHTML = `&nbsp;in&nbsp;${value}`;
-                    document.getElementById(key).style.display = "";
-                    document.getElementById("doorButton").value = "Cancel Close";
-                }
-                else {
-                    document.getElementById(key).style.display = "none";
-                    // We have to use global serverStatus rather than local status, as local one only contains values
-                    // to be updated... which may not include garageDoorState
-                    state = capitalizeFirstLetter(serverStatus.garageDoorState ? serverStatus.garageDoorState : "Closing");
-                    document.getElementById("garageDoorState").innerHTML = state;
-                    document.getElementById("doorButton").value = (state == "Closed" || state == "Closing") ? "Open Door" : "Close Door";
+                {
+                    let button = document.getElementById("doorButton");
+                    if (includeSensitive) {
+                        if (value) {
+                            document.getElementById("garageDoorState").innerHTML = "Closing";
+                            document.getElementById(key).innerHTML = `&nbsp;in&nbsp;${value}`;
+                            document.getElementById(key).style.display = "";
+                            button.value = "Cancel Close";
+                            button.disabled = false;
+                        }
+                        else {
+                            document.getElementById(key).style.display = "none";
+                            // We have to use global serverStatus rather than local status, as local one only contains values
+                            // to be updated... which may not include garageDoorState
+                            state = capitalizeFirstLetter(serverStatus.garageDoorState ? serverStatus.garageDoorState : "Closing");
+                            document.getElementById("garageDoorState").innerHTML = state;
+                            button.value = (state == "Closed" || state == "Closing") ? "Open Door" : "Close Door";
+                            button.disabled = false;
+                        }
+                    }
+                    else {
+                        document.getElementById(key).innerHTML = 'Auth required';
+                        button.value = "Door";
+                        button.disabled = true;
+                    }
                 }
                 break;
             case "assistLaser":
-                document.getElementById("laserButton").value = (value == false) ? "Laser On" : "Laser Off";
+                {
+                    let button = document.getElementById("laserButton");
+                    if (!includeSensitive) {
+                        // The laser state may be out-of-date if it is not updated from server
+                        button.value = "Laser";
+                        button.disabled = true;
+                    }
+                    else {
+                        button.value = (value == false) ? "Laser On" : "Laser Off";
+                        button.disabled = false;
+                    }
+                }
                 break;
             case "minStack":
                 document.getElementById("tdStack").style.display = "table-cell";
@@ -785,6 +864,12 @@ function setElementsFromStatus(status) {
                 document.getElementById(key).innerHTML = value + "&nbsp;Seconds";
                 break;
 
+            case "includeSensitive":
+                document.getElementById("lightButton").disabled = !value;
+                document.getElementById("doorButton").disabled = !value;
+                document.getElementById("lockButton").disabled = !value;
+                document.getElementById("laserButton").disabled = !value;
+                break;
             case "freeIramHeap":
             case "webRequests":
             case "webMaxResponseTime":
