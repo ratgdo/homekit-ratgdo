@@ -353,8 +353,8 @@ static bool sendSSEEvent(WiFiClient &client, const char *event, const char *data
                                      : client.printf("event: %s\ndata: %s\n\n", event, data) == length)
         return true;
 #endif
+    ESP_LOGW(TAG, "Failed writing SSE %s event, sent %d (out of %d); errno %d; connection closed.", event, (int)sent, (int)(16 + parts[1].iov_len + parts[3].iov_len), errno);
     client.stop();
-    ESP_LOGW(TAG, "Failed writing SSE %s event, connection closed.", event);
     return false;
 }
 

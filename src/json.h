@@ -205,29 +205,32 @@ inline char *add_bool(char *s, const char *end, const char *k, bool v)
 #define JSON_START_ARRAY(k) _json_p = add_str(_json_p, _json_end, k, "[\n", true, false)   // added without surrounding quotes and no comma newline
 #define JSON_END_ARRAY() _json_p = add_str(_json_p, _json_end, nullptr, "\n]", true)       // close array without quotes and with comma newline
 
-#define JSON_ADD_INT_C(k, v, ov) \
-    {                            \
-        if (v != ov)             \
-        {                        \
-            ov = v;              \
-            JSON_ADD_INT(k, v);  \
-        }                        \
+#define JSON_ADD_INT_C(k, v, ov)          \
+    {                                     \
+        const auto _json_value = (v);     \
+        if (_json_value != (ov))          \
+        {                                 \
+            (ov) = _json_value;           \
+            JSON_ADD_INT(k, _json_value); \
+        }                                 \
     }
-#define JSON_ADD_BOOL_C(k, v, ov) \
-    {                             \
-        if (v != ov)              \
-        {                         \
-            ov = v;               \
-            JSON_ADD_BOOL(k, v);  \
-        }                         \
+#define JSON_ADD_BOOL_C(k, v, ov)          \
+    {                                      \
+        const auto _json_value = (v);      \
+        if (_json_value != (ov))           \
+        {                                  \
+            (ov) = _json_value;            \
+            JSON_ADD_BOOL(k, _json_value); \
+        }                                  \
     }
-#define JSON_ADD_STR_C(k, v, nv, ov) \
-    {                                \
-        if (nv != ov)                \
-        {                            \
-            ov = nv;                 \
-            JSON_ADD_STR(k, v);      \
-        }                            \
+#define JSON_ADD_STR_C(k, v, nv, ov)   \
+    {                                  \
+        const auto _json_value = (nv); \
+        if (_json_value != (ov))       \
+        {                              \
+            (ov) = _json_value;        \
+            JSON_ADD_STR(k, v);        \
+        }                              \
     }
 
 #define JSON_REMOVE_NL(s)                        \
