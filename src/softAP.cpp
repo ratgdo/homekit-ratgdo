@@ -155,10 +155,10 @@ void wifi_scan()
 void start_soft_ap()
 {
     softAPmode = true;
-    ESP_LOGI(TAG, "Start AP mode for: %s", device_name_rfc952);
+    ESP_LOGI(TAG, "Start AP mode for: %s", device_name_rfc1123);
     WiFi.persistent(false);
     WiFi.setSleep(WIFI_PS_NONE); // Improves performance, at cost of power consumption
-    bool apStarted = WiFi.softAP(device_name_rfc952);
+    bool apStarted = WiFi.softAP(device_name_rfc1123);
     if (apStarted)
     {
         ESP_LOGI(TAG, "AP started with IP %s", WiFi.softAPIP().toString().c_str());

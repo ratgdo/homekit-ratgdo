@@ -1949,7 +1949,6 @@ void handle_subscribe()
 
     if (logViewer)
     {
-        ESP_LOGD(TAG, "Require authentication when subscribing to log messages");
         if (!requestAuthenticated())
             return;
     }

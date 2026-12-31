@@ -40,7 +40,7 @@ void serialCLI(char cmd)
     {
         _millis_t upTime = _millis();
         Serial.printf_P(PSTR("\n----------> RATGDO <----------\n"));
-        Serial.printf_P(PSTR("Hostname:              http://%s.local\n"), device_name_rfc952);
+        Serial.printf_P(PSTR("Hostname:              http://%s.local\n"), device_name_rfc1123);
         Serial.printf_P(PSTR("IP Address:            %s\n"), userConfig->getLocalIP());
         Serial.printf_P(PSTR("Server uptime:         %llums (%s)\n"), (int64_t)upTime, toHHMMSSmmm(upTime));
         if (enableNTP && clockSet)

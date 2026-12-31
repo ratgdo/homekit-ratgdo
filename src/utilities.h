@@ -100,5 +100,5 @@ extern motionTriggersUnion motionTriggers;
 // Function declarations
 extern void load_all_config_settings();
 extern void sync_and_restart();
-extern char *make_rfc952(char *dest, const char *src, int size);
+extern char *make_rfc1123(char *dest, const char *src, int size);
 extern bool strEmptyOrSpaces(const char *str);

@@ -668,7 +668,7 @@ void logToSyslog(char *message)
     syslog.print(SYSLOG_NIL); // Time - let the syslog server insert time
 #endif
     syslog.print(" ");
-    syslog.print(device_name_rfc952); // hostname
+    syslog.print(device_name_rfc1123); // hostname
 #ifdef ESP8266
     syslog.print(" ratgdo"); // application name
 #else

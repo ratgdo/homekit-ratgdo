@@ -12,13 +12,13 @@ extern "C" {
 #include <homekit/characteristics.h>
 
 #define SERIAL_NAME_SIZE 18
-#define DEVICE_NAME_SIZE 32
+#define DEVICE_NAME_SIZE 64
 
 #define MANUF_NAME "ratCloud llc"
 #define MODEL_NAME "ratgdo"
 
 extern char device_name[DEVICE_NAME_SIZE];
-extern char device_name_rfc952[DEVICE_NAME_SIZE];
+extern char device_name_rfc1123[DEVICE_NAME_SIZE];
 extern char serial_number[SERIAL_NAME_SIZE];
 
 // Bring in config and characteristics defined in homekit_decl.c

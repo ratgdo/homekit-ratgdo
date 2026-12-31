@@ -298,10 +298,13 @@ function copyToClipboard(event) {
     }
 }
 
-function makeRfc952(src) {
-    // Make device name RFC952 compliant (simple, just checking for the basics)
-    // RFC952 says max len of 24, [a-z][A-Z][0-9][-.] and no dash or period in last char.
-    let dest = src.substring(0, 24);
+function makeRfc1123(src) {
+    // Make device name RFC1123 compliant (simple, just checking for the basics)
+    // RFC1123 allows up to 63 characters, [a-z][A-Z][0-9][-.] and no dash or period in first or last char.
+    let dest = src.substring(0, 63);
+    while (dest.length > 0 && (dest[0] === '-' || dest[0] === '.')) {
+        dest = dest.substring(1);
+    }
     dest = dest.replace(/[^a-zA-Z0-9.]/g, '-');
     while (dest.length > 0 && (dest.slice(-1) === '-' || dest.slice(-1) === '.')) {
         dest = dest.substring(0, dest.length - 1);
@@ -436,7 +439,7 @@ function setElementsFromStatus(status) {
                 document.getElementById(key).textContent = value;
                 document.title = value;
                 document.getElementById("newDeviceName").placeholder = value;
-                let mdnsName = makeRfc952(value) + ".local";
+                let mdnsName = makeRfc1123(value) + ".local";
                 document.getElementById("mdnsName").textContent = mdnsName;
                 break;
             case "userName":

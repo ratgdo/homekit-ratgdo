@@ -184,12 +184,12 @@ void printTaskInfo(const char *buf)
 };
 #endif // CONFIG_FREERTOS_USE_TRACE_FACILITY
 
-char *make_rfc952(char *dest, const char *src, int size)
+char *make_rfc1123(char *dest, const char *src, int size)
 {
-    // Make device name RFC952 compliant (simple, just checking for the basics)
-    // RFC952 says max len of 24, [a-z][A-Z][0-9][-.] and no dash or period in last char.
+    // Make device name RFC1123 compliant (simple, just checking for the basics)
+    // RFC1123 allows up to 63 characters, [a-z][A-Z][0-9][-.] and no dash or period in first or last char.
     int i = 0;
-    while (i <= std::min(24, size - 1) && src[i] != 0)
+    while (i <= std::min(63, size - 1) && src[i] != 0)
     {
         dest[i] = (std::isalnum((int)src[i]) || src[i] == '.') ? src[i] : '-';
         i++;
@@ -200,7 +200,7 @@ char *make_rfc952(char *dest, const char *src, int size)
         dest[--i] = 0;
     }
     // null terminate string
-    dest[std::min(i, std::min(24, size - 1))] = 0;
+    dest[std::min(i, std::min(63, size - 1))] = 0;
     return dest;
 }
 
@@ -210,7 +210,7 @@ void load_all_config_settings()
     userConfig->load();
     // Set globals...
     strlcpy(device_name, userConfig->getDeviceName(), sizeof(device_name));
-    make_rfc952(device_name_rfc952, device_name, sizeof(device_name_rfc952));
+    make_rfc1123(device_name_rfc1123, device_name, sizeof(device_name_rfc1123));
     led.setIdleState(userConfig->getLEDidle());
     motionTriggers.asInt = userConfig->getMotionTriggers();
     softAPmode = userConfig->getSoftAPmode();
@@ -223,7 +223,7 @@ void load_all_config_settings()
 
     // Now log what we have loaded
     userConfig->toLog();
-    ESP_LOGI(TAG, "RFC952 device hostname: %s", device_name_rfc952);
+    ESP_LOGI(TAG, "RFC1123 device hostname: %s", device_name_rfc1123);
 
     // Only enable NTP client if not in soft AP mode.
     enableNTP = !softAPmode && userConfig->getEnableNTP();

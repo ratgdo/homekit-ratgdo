@@ -378,7 +378,7 @@ void wifiBegin(const char *ssid, const char *pw)
 
     ESP_LOGI(TAG, "Wifi begin for SSID: %s", ssid);
     WiFi.setSleep(WIFI_PS_NONE); // Improves performance, at cost of power consumption
-    WiFi.hostname(const_cast<char *>(device_name_rfc952));
+    WiFi.hostname(const_cast<char *>(device_name_rfc1123));
     if (userConfig->getEnableIPv6())
     {
         // Enable IPv6 support
@@ -941,7 +941,7 @@ void setup_homekit()
     homeSpan.setConnectionCallback(connectionCallback);
     homeSpan.setStatusCallback(statusCallback);
 
-    homeSpan.begin(Category::Bridges, device_name, device_name_rfc952, MODEL_NAME);
+    homeSpan.begin(Category::Bridges, device_name, device_name_rfc1123, MODEL_NAME);
 
 #ifdef CONFIG_FREERTOS_USE_TRACE_FACILITY
     new SpanUserCommand('t', "- print FreeRTOS task info", printTaskInfo);

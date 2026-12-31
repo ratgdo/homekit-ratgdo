@@ -41,9 +41,9 @@
 
 #ifndef ESP8266
 // on ESP8266 these are defined in homekit_decl.h
-#define DEVICE_NAME_SIZE 32
+#define DEVICE_NAME_SIZE 64
 extern char device_name[DEVICE_NAME_SIZE];
-extern char device_name_rfc952[DEVICE_NAME_SIZE];
+extern char device_name_rfc1123[DEVICE_NAME_SIZE];
 #endif
 extern char default_device_name[DEVICE_NAME_SIZE];
 

@@ -106,8 +106,8 @@ void wifi_connect()
     WiFi.persistent(false);
     if (softAPmode)
     {
-        ESP_LOGI(TAG, "Start AP mode for: %s", device_name_rfc952);
-        bool apStarted = WiFi.softAP(device_name_rfc952);
+        ESP_LOGI(TAG, "Start AP mode for: %s", device_name_rfc1123);
+        bool apStarted = WiFi.softAP(device_name_rfc1123);
         if (apStarted)
         {
             ESP_LOGI(TAG, "AP started with IP %s", WiFi.softAPIP().toString().c_str());
@@ -150,8 +150,8 @@ void wifi_connect()
         }
         WiFi.setAutoReconnect(true); // don't require explicit attempts to reconnect in the main loop
 
-        ESP_LOGI(TAG, "Set WiFi Host Name: %s", device_name_rfc952);
-        WiFi.hostname((const char *)device_name_rfc952);
+        ESP_LOGI(TAG, "Set WiFi Host Name: %s", device_name_rfc1123);
+        WiFi.hostname((const char *)device_name_rfc1123);
 
         if (userConfig->getStaticIP())
         {

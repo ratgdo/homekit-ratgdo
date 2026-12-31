@@ -23,7 +23,7 @@ void identify(homekit_value_t _value)
 }
 
 char device_name[DEVICE_NAME_SIZE] = "";
-char device_name_rfc952[DEVICE_NAME_SIZE] = "";
+char device_name_rfc1123[DEVICE_NAME_SIZE] = "";
 char serial_number[SERIAL_NAME_SIZE] = "";
 
 homekit_characteristic_t current_door_state = HOMEKIT_CHARACTERISTIC_(
@@ -61,7 +61,7 @@ homekit_accessory_t *accessories[] = {
     HOMEKIT_ACCESSORY(.id = 1, .category = homekit_accessory_category_garage, .services = (homekit_service_t *[]){
         HOMEKIT_SERVICE(ACCESSORY_INFORMATION, .characteristics = (homekit_characteristic_t *[])
         {
-            HOMEKIT_CHARACTERISTIC(NAME, device_name_rfc952),
+            HOMEKIT_CHARACTERISTIC(NAME, device_name_rfc1123),
             HOMEKIT_CHARACTERISTIC(MANUFACTURER, MANUF_NAME),
             HOMEKIT_CHARACTERISTIC(SERIAL_NUMBER, serial_number),
             HOMEKIT_CHARACTERISTIC(MODEL, MODEL_NAME),

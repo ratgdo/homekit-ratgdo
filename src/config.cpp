@@ -47,7 +47,7 @@ char default_device_name[DEVICE_NAME_SIZE] = "";
 #ifndef ESP8266
 // on ESP8266 these are defined in homekit_decl.c
 char device_name[DEVICE_NAME_SIZE] = "";
-char device_name_rfc952[DEVICE_NAME_SIZE] = "";
+char device_name_rfc1123[DEVICE_NAME_SIZE] = "";
 #endif
 
 // Construct the singleton tasks for user config
@@ -200,12 +200,12 @@ static const size_t nSettings = sizeof(settings_defaults) / sizeof(settings_defa
 bool setDeviceName(const std::string &key, const char *name, configSetting *action)
 {
     // Check we have a legal device name...
-    make_rfc952(device_name_rfc952, name, sizeof(device_name_rfc952));
-    if (strlen(device_name_rfc952) == 0)
+    make_rfc1123(device_name_rfc1123, name, sizeof(device_name_rfc1123));
+    if (strlen(device_name_rfc1123) == 0)
     {
         // cannot have a empty device name, reset to default...
         strlcpy(device_name, default_device_name, sizeof(device_name));
-        make_rfc952(device_name_rfc952, default_device_name, sizeof(device_name_rfc952));
+        make_rfc1123(device_name_rfc1123, default_device_name, sizeof(device_name_rfc1123));
         userConfig->set(key, default_device_name);
     }
     else
@@ -214,11 +214,11 @@ bool setDeviceName(const std::string &key, const char *name, configSetting *acti
         strlcpy(device_name, name, sizeof(device_name));
         userConfig->set(key, device_name);
     }
-    WiFi.hostname(device_name_rfc952);
+    WiFi.hostname(device_name_rfc1123);
 #ifdef ESP8266
-    MDNS.setHostname(device_name_rfc952);
+    MDNS.setHostname(device_name_rfc1123);
 #else
-    MDNS.begin(device_name_rfc952);
+    MDNS.begin(device_name_rfc1123);
     MDNS.setInstanceName(device_name);
 #endif
     return true;
@@ -560,7 +560,7 @@ userSettings::userSettings()
     snprintf(default_device_name, sizeof(default_device_name), "Garage Door %02X%02X%02X", mac[3], mac[4], mac[5]);
 #endif
     strlcpy(device_name, default_device_name, sizeof(device_name));
-    make_rfc952(device_name_rfc952, default_device_name, sizeof(device_name_rfc952));
+    make_rfc1123(device_name_rfc1123, default_device_name, sizeof(device_name_rfc1123));
     IRAM_START(TAG);
 #ifdef ESP8266
     // On ESP8266 we have defined the default settings in PROGMEM.  This saves a significant amount of RAM,
