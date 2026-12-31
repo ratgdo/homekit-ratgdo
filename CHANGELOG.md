@@ -5,15 +5,19 @@ All notable changes to `homekit-ratgdo` will be documented in this file. This pr
 > [!IMPORTANT]
 > HomeKit firmware for ESP8266-based RATGDO v2.5-series devices has been in maintenance mode since version 2.2.0: updates continue on a best-effort basis, but feature parity with ESP32 is no longer guaranteed. See [README.md](https://github.com/ratgdo/homekit-ratgdo/blob/main/README.md)
 
-## v2.2.8 (202?-??-??)
+## v2.2.8 (2027-01-??)
 
 **NOTE** If updating from version 2.2.5 you must disable password required setting (if set).  You can re-enable it after update completes.
+
+When first loading the webpage after a update, hold down the shift key to force browser to update its cached pages
 
 ### What's Changed
 
 * Security: Add user option to remove potentially sensitive data from mDNS and status JSON broadcasts. See README. https://github.com/ratgdo/homekit-ratgdo32/issues/264
 * Bugfix: On ratgdo32 use 64-bit math to convert from milliseconds to Hrs:Mins:Secs to prevent rollover at ~50 days uptime.
-* Other: On ratgdo32 only, reduce WiFi dynamic receive buffers from 32 to 16 to free up more heap memory.  https://github.com/ratgdo/homekit-ratgdo32/pull/266
+* Other: Allow DNS host names of up to 63 characters (changing from RFC 952 rules to RFC 1123 rules)
+* Other: On ratgdo32 only, free up unused memory if device does not have a vehicle distance sensor (ie, is not a ratgdo32-dicso device). https://github.com/ratgdo/homekit-ratgdo32/issues/267
+* Other: On ratgdo32 only, reduce WiFi dynamic receive buffers from 32 to 16 to free up more heap memory. https://github.com/ratgdo/homekit-ratgdo32/pull/266
 * Other: Change internal data structure from unordered_map to array so can be declared as constexpr and not use any runtime heap memory
 * Other: ratgdo32 only: reduce log buffer to 12KB (from 16KB), reduce HomeSpan stack to 12KB (from 16KB) and monitor stack usage for main loop and HomeSpan.
 
