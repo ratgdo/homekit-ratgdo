@@ -281,6 +281,14 @@ Set the protocol for your model of garage door opener. This defaults to Security
 
 For Dry Contact door protocol, set the sensor debounce duration. When the door opens or closes it can take time for the sensor switch to settle into its correct state. You can set this between 50 and 1000 milliseconds. You can observe the log messages when door reaches closed or open state to get an idea of what the correct setting should be for your door.
 
+#### Use Sec+2.0 toggle instead of close command
+
+Selectable only for Security+ 2.0 and tells the ratgdo not to use the specific _open_ and _close_ commands with the door, but instead send a _toggle_ command for both open and close requests.  Enable this only if your door does not respond correctly to open and close commands.
+
+#### Enable Sec+1.0 Digital WP Disconnect on TX
+
+This enables support for a hardware add-on relay that will briefly disconnect a digital wall panel when the ratgdo is transmitting commands to the garage door. This improves communications reliability when a digital wall panel is connected. The hardware is not included on ratgdo boards and will have no affect without the hardware addon. See discussion in this [issue](https://github.com/ratgdo/homekit-ratgdo32/issues/247).
+
 #### Enable hardwired open/close/light control
 
 For Security+ 1.0 and Security +2.0 it is possible to repurpose the sensors used for dry-contact door open / close to buttons that trigger a door open / close action. Select this check box to enable this option. When both the open and close GPIOs are tied together with a jumper (or wired to the same button), the inputs behave exactly like the factory wall control: a toggle from a fully open/closed door starts travel in the opposite direction, a toggle while moving pauses the door, and a follow-up toggle from that paused state makes the door reverse direction.
