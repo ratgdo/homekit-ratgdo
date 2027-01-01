@@ -5,7 +5,7 @@ All notable changes to `homekit-ratgdo` will be documented in this file. This pr
 > [!IMPORTANT]
 > HomeKit firmware for ESP8266-based RATGDO v2.5-series devices has been in maintenance mode since version 2.2.0: updates continue on a best-effort basis, but feature parity with ESP32 is no longer guaranteed. See [README.md](https://github.com/ratgdo/homekit-ratgdo/blob/main/README.md)
 
-## v2.2.8 (2027-01-??)
+## v2.3.0 (2027-01-01)
 
 **NOTE** If updating from version 2.2.5 you must disable password required setting (if set).  You can re-enable it after update completes.
 
